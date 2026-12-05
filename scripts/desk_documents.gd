@@ -1,9 +1,10 @@
+class_name DeskDocuments
 extends Node3D
 
 const DESKTOP_HEIGHT := 1.91875
 # Keep documents on the visible tabletop below the conversation panels.
-const DRAG_AREA_MIN := Vector2(-1.76, -0.32)
-const DRAG_AREA_MAX := Vector2(1.76, 0.65)
+const DRAG_AREA_MIN := Vector2(-1.76, -0.055)
+const DRAG_AREA_MAX := Vector2(1.76, 0.84)
 const LIFT := 0.13
 const STACK_GAP := 0.005
 
@@ -55,7 +56,8 @@ func _input(event: InputEvent) -> void:
 		target = _surface_point(hit) + grab_offset
 		get_viewport().set_input_as_handled()
 
-func _pick_up(mouse: Vector2) -> void:
+func paper_at(mouse: Vector2) -> Node3D:
+	var selected: Node3D
 	var ray_origin := camera.project_ray_origin(mouse)
 	var ray_direction := camera.project_ray_normal(mouse)
 	var nearest := INF
@@ -71,7 +73,12 @@ func _pick_up(mouse: Vector2) -> void:
 		var distance := ray_origin.distance_squared_to(hit)
 		if distance < nearest:
 			nearest = distance
-			held = paper
+			selected = paper
+	return selected
+
+
+func _pick_up(mouse: Vector2) -> void:
+	held = paper_at(mouse)
 	if not held:
 		return
 

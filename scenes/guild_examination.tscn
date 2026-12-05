@@ -401,6 +401,26 @@ mouse_filter = 2
 color = Color(0.87843, 0.76078, 0.49804, 1)
 
 
+[node name="ApprovalButton" type="Button" parent="Overlay/Rectangle5"]
+offset_left = 859.0
+offset_top = 52.0
+offset_right = 947.0
+offset_bottom = 143.0
+mouse_default_cursor_shape = 2
+focus_mode = 0
+flat = true
+tooltip_text = "승인 도장"
+
+[node name="RejectionButton" type="Button" parent="Overlay/Rectangle5"]
+offset_left = 979.0
+offset_top = 52.0
+offset_right = 1067.0
+offset_bottom = 143.0
+mouse_default_cursor_shape = 2
+focus_mode = 0
+flat = true
+tooltip_text = "반려 도장"
+
 [node name="FilmEffects" type="CanvasLayer" parent="."]
 layer = 2
 
@@ -414,3 +434,7 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("4_film_bounds")
 panels = [NodePath("../../Overlay/Rectangle2"), NodePath("../../Overlay/Rectangle3"), NodePath("../../Overlay/Rectangle4"), NodePath("../../Overlay/Rectangle5")]
+
+
+[connection signal="pressed" from="Overlay/Rectangle5/ApprovalButton" to="GuildDesk3D/Stamps" method="select_approval"]
+[connection signal="pressed" from="Overlay/Rectangle5/RejectionButton" to="GuildDesk3D/Stamps" method="select_rejection"]

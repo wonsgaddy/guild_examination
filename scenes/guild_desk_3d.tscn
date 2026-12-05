@@ -7,6 +7,10 @@
 [ext_resource type="Script" path="res://scripts/desk_documents.gd" id="3_drag"]
 [ext_resource type="Texture2D" path="res://assets/parchment.png" id="4_paper"]
 
+[ext_resource type="Script" path="res://scripts/desk_stamps.gd" id="5_stamps"]
+[ext_resource type="PackedScene" path="res://assets/approval_stamp.glb" id="6_approval"]
+[ext_resource type="PackedScene" path="res://assets/rejection_stamp.glb" id="7_rejection"]
+
 [sub_resource type="Environment" id="DeskEnvironment"]
 background_mode = 1
 background_color = Color(0.095, 0.075, 0.063, 1)
@@ -107,7 +111,7 @@ position = Vector3(0, 6.707, 4.017)
 rotation_degrees = Vector3(-50, 0, 0)
 keep_aspect = 0
 fov = 45.0
-v_offset = 0.59
+v_offset = 0.24
 current = true
 
 [node name="OverheadLight" type="DirectionalLight3D" parent="."]
@@ -128,11 +132,11 @@ directional_shadow_max_distance = 8.0
 script = ExtResource("3_drag")
 
 [node name="RequestForm" type="Node3D" parent="Documents"]
-position = Vector3(-1.04, 1.925, 0.15)
+position = Vector3(-1.04, 1.925, 0.337)
 rotation_degrees = Vector3(0, -2, 0)
 
 [node name="IdentityCard" type="Node3D" parent="Documents"]
-position = Vector3(0.17, 1.925, 0.225)
+position = Vector3(0.17, 1.925, 0.355)
 rotation_degrees = Vector3(0, 2, 0)
 
 [node name="PaperSurface" type="MeshInstance3D" parent="Documents/RequestForm"]
@@ -259,3 +263,15 @@ cast_shadow = 0
 mesh = SubResource("IdentityRule4Mesh")
 position = Vector3(0.12, 0.001, 0.09061)
 cast_shadow = 0
+
+
+[node name="Stamps" type="Node3D" parent="."]
+script = ExtResource("5_stamps")
+
+[node name="Approval" parent="Stamps" instance=ExtResource("6_approval")]
+visible = false
+scale = Vector3(0.28, 0.28, 0.28)
+
+[node name="Rejection" parent="Stamps" instance=ExtResource("7_rejection")]
+visible = false
+scale = Vector3(0.28, 0.28, 0.28)
