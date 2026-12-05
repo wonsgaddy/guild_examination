@@ -1,8 +1,9 @@
 extends Node3D
 
 const DESKTOP_HEIGHT := 1.91875
-# The camera frames a shallow strip of the desktop. Keep the whole sheet in it.
-const DRAG_AREA_HALF_SIZE := Vector2(1.90, 0.40)
+# Keep documents on the visible tabletop below the conversation panels.
+const DRAG_AREA_MIN := Vector2(-1.90, -0.32)
+const DRAG_AREA_MAX := Vector2(1.90, 0.86)
 const LIFT := 0.13
 const STACK_GAP := 0.005
 
@@ -33,22 +34,26 @@ func _notification(what: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		if event.pressed:
-			_pick_up(event.position)
-			if held:
-				get_viewport().set_input_as_handled()
-		elif held:
-			held = null
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		_pick_up(event.position)
+		if held:
 			get_viewport().set_input_as_handled()
-	elif event is InputEventMouseMotion and held:
+
+
+func _input(event: InputEvent) -> void:
+	if not held:
+		return
+	# A held document follows the mouse even over a panel that normally handles clicks.
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+		held = null
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion:
 		if (event.button_mask & MOUSE_BUTTON_MASK_LEFT) == 0:
 			held = null
 			return
 		var hit := _project_mouse(event.position, Plane(Vector3.UP, DESKTOP_HEIGHT + LIFT))
 		target = _surface_point(hit) + grab_offset
 		get_viewport().set_input_as_handled()
-
 
 func _pick_up(mouse: Vector2) -> void:
 	var ray_origin := camera.project_ray_origin(mouse)
@@ -103,8 +108,7 @@ func _process(delta: float) -> void:
 			var half_size := _paper_size(paper) * 0.5
 			var yaw := absf(rest_angles[paper]) + 0.04
 			var margin := half_size * cos(yaw) + Vector2(half_size.y, half_size.x) * sin(yaw)
-			var limit := DRAG_AREA_HALF_SIZE - margin
-			var constrained := target.clamp(-limit, limit)
+			var constrained := target.clamp(DRAG_AREA_MIN + margin, DRAG_AREA_MAX - margin)
 			rest_centers[paper] = constrained
 			destination = Vector3(constrained.x, rest_height + LIFT, constrained.y)
 			orientation += tilt

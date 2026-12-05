@@ -103,10 +103,11 @@ material = SubResource("CardRule")
 environment = SubResource("DeskEnvironment")
 
 [node name="DeskCamera" type="Camera3D" parent="."]
-position = Vector3(0, 6.88, 0.43)
-rotation_degrees = Vector3(-85, 0, 0)
+position = Vector3(0, 6.707, 4.017)
+rotation_degrees = Vector3(-50, 0, 0)
 keep_aspect = 0
 fov = 45.0
+v_offset = 0.59
 current = true
 
 [node name="OverheadLight" type="DirectionalLight3D" parent="."]
@@ -127,11 +128,11 @@ directional_shadow_max_distance = 8.0
 script = ExtResource("3_drag")
 
 [node name="RequestForm" type="Node3D" parent="Documents"]
-position = Vector3(-1.04, 1.925, 0.0)
+position = Vector3(-1.04, 1.925, 0.15)
 rotation_degrees = Vector3(0, -2, 0)
 
 [node name="IdentityCard" type="Node3D" parent="Documents"]
-position = Vector3(0.17, 1.925, 0.075)
+position = Vector3(0.17, 1.925, 0.225)
 rotation_degrees = Vector3(0, 2, 0)
 
 [node name="PaperSurface" type="MeshInstance3D" parent="Documents/RequestForm"]

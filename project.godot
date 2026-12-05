@@ -21,7 +21,7 @@ window/size/viewport_width=1920
 window/size/viewport_height=1080
 window/size/window_width_override=1280
 window/size/window_height_override=720
-window/stretch/mode="canvas_items"
+window/stretch/mode="viewport"
 window/stretch/aspect="keep"
 
 [physics]
@@ -30,5 +30,6 @@ window/stretch/aspect="keep"
 
 [rendering]
 
+anti_aliasing/quality/msaa_3d=2
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
