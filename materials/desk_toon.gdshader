@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled;
+render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 
 uniform sampler2D wood_atlas : source_color, filter_nearest_mipmap;
 uniform vec3 key_position = vec3(-1.45, 3.5, -1.8);
@@ -40,4 +40,13 @@ void fragment() {
 	float gain = mix(shadow_gain, highlight_gain, band);
 
 	ALBEDO = texture(wood_atlas, UV).rgb * gain;
+	EMISSION = ALBEDO * 0.48;
+}
+
+
+void light() {
+	float threshold = bayer_4x4(FRAGCOORD.xy);
+	float visibility = step(threshold, ATTENUATION);
+	float facing = max(dot(NORMAL, LIGHT), 0.0);
+	DIFFUSE_LIGHT += LIGHT_COLOR * (0.36 * facing * visibility / PI);
 }

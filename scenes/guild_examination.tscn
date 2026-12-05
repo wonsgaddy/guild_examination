@@ -406,7 +406,7 @@ offset_left = 180.0
 offset_top = 639.0
 offset_right = 1739.0
 offset_bottom = 981.0
-mouse_filter = 2
+mouse_filter = 0
 
 [node name="DeskViewport" type="SubViewport" parent="Rectangle1"]
 size = Vector2i(1559, 342)

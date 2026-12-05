@@ -4,6 +4,9 @@
 
 [ext_resource type="FontFile" path="res://assets/GuildKorean.otf" id="2_font"]
 
+[ext_resource type="Script" path="res://scripts/desk_documents.gd" id="3_drag"]
+[ext_resource type="Texture2D" path="res://assets/parchment.png" id="4_paper"]
+
 [sub_resource type="Environment" id="DeskEnvironment"]
 background_mode = 1
 background_color = Color(0.24314, 0.16471, 0.12941, 1)
@@ -13,12 +16,22 @@ ambient_light_energy = 0.66
 reflected_light_source = 2
 
 [sub_resource type="StandardMaterial3D" id="RequestPaper"]
-albedo_color = Color(0.94902, 0.90588, 0.81176, 1)
+transparency = 2
+alpha_scissor_threshold = 0.5
+cull_mode = 2
 shading_mode = 0
+albedo_color = Color(1, 1, 1, 1)
+albedo_texture = ExtResource("4_paper")
+texture_filter = 0
 
 [sub_resource type="StandardMaterial3D" id="CardPaper"]
-albedo_color = Color(0.85098, 0.87451, 0.80000, 1)
+transparency = 2
+alpha_scissor_threshold = 0.5
+cull_mode = 2
 shading_mode = 0
+albedo_color = Color(0.94, 0.98, 0.90, 1)
+albedo_texture = ExtResource("4_paper")
+texture_filter = 0
 
 [sub_resource type="StandardMaterial3D" id="PrintedRule"]
 albedo_color = Color(0.72549, 0.68627, 0.60000, 1)
@@ -33,55 +46,55 @@ albedo_color = Color(0.76863, 0.72157, 0.61961, 1)
 shading_mode = 0
 
 [sub_resource type="PlaneMesh" id="RequestSheetMesh"]
-size = Vector2(1.12, 1.57)
+size = Vector2(1.12, 0.6437)
 material = SubResource("RequestPaper")
 
 [sub_resource type="PlaneMesh" id="RequestDividerMesh"]
-size = Vector2(1.0, 0.015)
+size = Vector2(1.0, 0.007)
 material = SubResource("PrintedRule")
 
 [sub_resource type="PlaneMesh" id="RequestPortraitMesh"]
-size = Vector2(0.32, 0.47)
+size = Vector2(0.32, 0.1927)
 material = SubResource("SamplePortrait")
 
 [sub_resource type="PlaneMesh" id="RequestRule1Mesh"]
-size = Vector2(0.55, 0.014)
+size = Vector2(0.55, 0.007)
 material = SubResource("PrintedRule")
 
 [sub_resource type="PlaneMesh" id="RequestRule2Mesh"]
-size = Vector2(0.55, 0.014)
+size = Vector2(0.55, 0.007)
 material = SubResource("PrintedRule")
 
 [sub_resource type="PlaneMesh" id="RequestRule3Mesh"]
-size = Vector2(0.55, 0.014)
+size = Vector2(0.55, 0.007)
 material = SubResource("PrintedRule")
 
 [sub_resource type="PlaneMesh" id="RequestRule4Mesh"]
-size = Vector2(0.55, 0.014)
+size = Vector2(0.55, 0.007)
 material = SubResource("PrintedRule")
 
 [sub_resource type="PlaneMesh" id="IdentitySheetMesh"]
-size = Vector2(0.87, 1.02)
+size = Vector2(0.87, 0.4182)
 material = SubResource("CardPaper")
 
 [sub_resource type="PlaneMesh" id="IdentityPortraitMesh"]
-size = Vector2(0.22, 0.51)
+size = Vector2(0.22, 0.2091)
 material = SubResource("CardRule")
 
 [sub_resource type="PlaneMesh" id="IdentityRule1Mesh"]
-size = Vector2(0.45, 0.017)
+size = Vector2(0.45, 0.007)
 material = SubResource("CardRule")
 
 [sub_resource type="PlaneMesh" id="IdentityRule2Mesh"]
-size = Vector2(0.45, 0.017)
+size = Vector2(0.45, 0.007)
 material = SubResource("CardRule")
 
 [sub_resource type="PlaneMesh" id="IdentityRule3Mesh"]
-size = Vector2(0.45, 0.017)
+size = Vector2(0.45, 0.007)
 material = SubResource("CardRule")
 
 [sub_resource type="PlaneMesh" id="IdentityRule4Mesh"]
-size = Vector2(0.45, 0.017)
+size = Vector2(0.45, 0.007)
 material = SubResource("CardRule")
 
 [node name="GuildDesk3D" type="Node3D"]
@@ -90,157 +103,158 @@ material = SubResource("CardRule")
 environment = SubResource("DeskEnvironment")
 
 [node name="DeskCamera" type="Camera3D" parent="."]
-position = Vector3(0, 3.925, 4.568)
-rotation_degrees = Vector3(-24, 0, 0)
+position = Vector3(0, 6.88, 0.43)
+rotation_degrees = Vector3(-85, 0, 0)
 keep_aspect = 0
-projection = 1
-size = 4.05
+fov = 45.0
 current = true
 
-[node name="KeyLight" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-65, -25, 0)
-light_color = Color(1.00000, 0.88235, 0.73333, 1)
-light_energy = 0.32
+[node name="OverheadLight" type="DirectionalLight3D" parent="."]
+position = Vector3(-0.35, 4.4, -0.45)
+rotation_degrees = Vector3(-68, -32, 0)
+light_color = Color(1, 0.92, 0.81, 1)
+light_energy = 1.55
+shadow_enabled = true
+shadow_bias = 0.012
+shadow_normal_bias = 0.01
+shadow_blur = 1.75
+directional_shadow_mode = 0
+directional_shadow_max_distance = 8.0
 
 [node name="ClavioGuildDesk" instance=ExtResource("1_model") parent="."]
 
 [node name="Documents" type="Node3D" parent="."]
+script = ExtResource("3_drag")
 
 [node name="RequestForm" type="Node3D" parent="Documents"]
 position = Vector3(-1.04, 1.925, 0.0)
 rotation_degrees = Vector3(0, -2, 0)
 
 [node name="IdentityCard" type="Node3D" parent="Documents"]
-position = Vector3(0.17, 1.925, 0.12)
+position = Vector3(0.17, 1.925, 0.075)
 rotation_degrees = Vector3(0, 2, 0)
 
-[node name="RequestSheet" type="MeshInstance3D" parent="Documents/RequestForm"]
+[node name="PaperSurface" type="MeshInstance3D" parent="Documents/RequestForm"]
 mesh = SubResource("RequestSheetMesh")
 position = Vector3(0, 0, 0)
-cast_shadow = 0
+cast_shadow = 2
 
 [node name="RequestTitle" type="Label3D" parent="Documents/RequestForm"]
-position = Vector3(0, 0.0016, -0.65)
+position = Vector3(0, 0.0016, -0.2665)
 rotation_degrees = Vector3(-90, 0, 0)
-scale = Vector3(1, 1.3, 1)
 font = ExtResource("2_font")
 font_size = 29
 outline_size = 0
-pixel_size = 0.003
+pixel_size = 0.00265
 modulate = Color(0.32549, 0.28627, 0.21176, 1)
 text = "의 뢰 서"
 
 [node name="RequestDivider" type="MeshInstance3D" parent="Documents/RequestForm"]
 mesh = SubResource("RequestDividerMesh")
-position = Vector3(0, 0.001, -0.52)
+position = Vector3(0, 0.001, -0.2132)
 cast_shadow = 0
 
 [node name="RequestSubject" type="Label3D" parent="Documents/RequestForm"]
-position = Vector3(-0.28, 0.0016, -0.4)
+position = Vector3(-0.28, 0.0016, -0.164)
 rotation_degrees = Vector3(-90, 0, 0)
-scale = Vector3(1, 1.3, 1)
 font = ExtResource("2_font")
 font_size = 18
 outline_size = 0
-pixel_size = 0.003
+pixel_size = 0.00245
 modulate = Color(0.32549, 0.28627, 0.21176, 1)
 text = "실종된 고양이 수색"
 
 [node name="RequestPortrait" type="MeshInstance3D" parent="Documents/RequestForm"]
 mesh = SubResource("RequestPortraitMesh")
-position = Vector3(-0.33, 0.001, -0.05)
+position = Vector3(-0.33, 0.001, -0.0205)
 cast_shadow = 0
 
 [node name="RequestRule1" type="MeshInstance3D" parent="Documents/RequestForm"]
 mesh = SubResource("RequestRule1Mesh")
-position = Vector3(0.2, 0.001, -0.25)
+position = Vector3(0.2, 0.001, -0.1025)
 cast_shadow = 0
 
 [node name="RequestRule2" type="MeshInstance3D" parent="Documents/RequestForm"]
 mesh = SubResource("RequestRule2Mesh")
-position = Vector3(0.2, 0.001, -0.157)
+position = Vector3(0.2, 0.001, -0.06437)
 cast_shadow = 0
 
 [node name="RequestRule3" type="MeshInstance3D" parent="Documents/RequestForm"]
 mesh = SubResource("RequestRule3Mesh")
-position = Vector3(0.2, 0.001, -0.064)
+position = Vector3(0.2, 0.001, -0.02624)
 cast_shadow = 0
 
 [node name="RequestRule4" type="MeshInstance3D" parent="Documents/RequestForm"]
 mesh = SubResource("RequestRule4Mesh")
-position = Vector3(0.2, 0.001, 0.029000000000000026)
+position = Vector3(0.2, 0.001, 0.01189)
 cast_shadow = 0
 
 [node name="RequesterName" type="Label3D" parent="Documents/RequestForm"]
-position = Vector3(-0.28, 0.0016, 0.34)
+position = Vector3(-0.28, 0.0016, 0.1394)
 rotation_degrees = Vector3(-90, 0, 0)
-scale = Vector3(1, 1.3, 1)
 font = ExtResource("2_font")
 font_size = 17
 outline_size = 0
-pixel_size = 0.003
+pixel_size = 0.00245
 modulate = Color(0.32549, 0.28627, 0.21176, 1)
 text = "의뢰자 · 아멜리 로엔"
 
 [node name="Signature" type="Label3D" parent="Documents/RequestForm"]
-position = Vector3(-0.42, 0.0016, 0.59)
+position = Vector3(-0.42, 0.0016, 0.2419)
 rotation_degrees = Vector3(-90, 0, 0)
-scale = Vector3(1, 1.3, 1)
 font = ExtResource("2_font")
 font_size = 17
 outline_size = 0
-pixel_size = 0.003
+pixel_size = 0.00245
 modulate = Color(0.32549, 0.28627, 0.21176, 1)
 text = "서명"
 
 [node name="Payment" type="Label3D" parent="Documents/RequestForm"]
-position = Vector3(0.35, 0.0016, 0.59)
+position = Vector3(0.35, 0.0016, 0.2419)
 rotation_degrees = Vector3(-90, 0, 0)
-scale = Vector3(1, 1.3, 1)
 font = ExtResource("2_font")
 font_size = 17
 outline_size = 0
-pixel_size = 0.003
+pixel_size = 0.00245
 modulate = Color(0.32549, 0.28627, 0.21176, 1)
 text = "300 G"
 
-[node name="IdentitySheet" type="MeshInstance3D" parent="Documents/IdentityCard"]
+[node name="PaperSurface" type="MeshInstance3D" parent="Documents/IdentityCard"]
 mesh = SubResource("IdentitySheetMesh")
 position = Vector3(0, 0, 0)
-cast_shadow = 0
+cast_shadow = 2
 
 [node name="CardTitle" type="Label3D" parent="Documents/IdentityCard"]
-position = Vector3(-0.14, 0.0016, -0.36)
+position = Vector3(-0.14, 0.0016, -0.1476)
 rotation_degrees = Vector3(-90, 0, 0)
-scale = Vector3(1, 1.3, 1)
 font = ExtResource("2_font")
 font_size = 21
 outline_size = 0
-pixel_size = 0.003
+pixel_size = 0.00265
 modulate = Color(0.23529, 0.29804, 0.23922, 1)
 text = "클라비오 신분증"
 
 [node name="IdentityPortrait" type="MeshInstance3D" parent="Documents/IdentityCard"]
 mesh = SubResource("IdentityPortraitMesh")
-position = Vector3(-0.27, 0.001, 0.04)
+position = Vector3(-0.27, 0.001, 0.0164)
 cast_shadow = 0
 
 [node name="IdentityRule1" type="MeshInstance3D" parent="Documents/IdentityCard"]
 mesh = SubResource("IdentityRule1Mesh")
-position = Vector3(0.12, 0.001, -0.16)
+position = Vector3(0.12, 0.001, -0.0656)
 cast_shadow = 0
 
 [node name="IdentityRule2" type="MeshInstance3D" parent="Documents/IdentityCard"]
 mesh = SubResource("IdentityRule2Mesh")
-position = Vector3(0.12, 0.001, -0.033)
+position = Vector3(0.12, 0.001, -0.01353)
 cast_shadow = 0
 
 [node name="IdentityRule3" type="MeshInstance3D" parent="Documents/IdentityCard"]
 mesh = SubResource("IdentityRule3Mesh")
-position = Vector3(0.12, 0.001, 0.094)
+position = Vector3(0.12, 0.001, 0.03854)
 cast_shadow = 0
 
 [node name="IdentityRule4" type="MeshInstance3D" parent="Documents/IdentityCard"]
 mesh = SubResource("IdentityRule4Mesh")
-position = Vector3(0.12, 0.001, 0.221)
+position = Vector3(0.12, 0.001, 0.09061)
 cast_shadow = 0
