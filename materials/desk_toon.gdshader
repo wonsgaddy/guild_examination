@@ -12,6 +12,11 @@ uniform float highlight_gain : hint_range(1.0, 1.5, 0.01) = 1.13;
 varying vec3 world_position;
 varying vec3 world_normal;
 
+float lamp_pool(vec3 position) {
+	vec2 offset = (position.xz - vec2(-0.58, 0.19)) * vec2(0.78, 1.55);
+	return 1.0 - smoothstep(0.25, 2.25, length(offset));
+}
+
 float bayer_2x2(vec2 cell) {
 	return mod(2.0 * cell.x + 3.0 * cell.y, 4.0);
 }
@@ -40,7 +45,9 @@ void fragment() {
 	float gain = mix(shadow_gain, highlight_gain, band);
 
 	ALBEDO = texture(wood_atlas, UV).rgb * gain;
-	EMISSION = ALBEDO * 0.48;
+	float pool = lamp_pool(world_position);
+	float ambient = mix(0.17, 0.43, pool);
+	EMISSION = ALBEDO * ambient;
 }
 
 
@@ -48,5 +55,7 @@ void light() {
 	float threshold = bayer_4x4(FRAGCOORD.xy);
 	float visibility = step(threshold, ATTENUATION);
 	float facing = max(dot(NORMAL, LIGHT), 0.0);
-	DIFFUSE_LIGHT += LIGHT_COLOR * (0.36 * facing * visibility / PI);
+	float pool = lamp_pool(world_position);
+	float strength = mix(0.04, 0.33, pool);
+	DIFFUSE_LIGHT += LIGHT_COLOR * (strength * facing * visibility / PI);
 }

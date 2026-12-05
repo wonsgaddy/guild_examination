@@ -4,6 +4,14 @@
 
 [ext_resource type="PackedScene" path="res://scenes/guild_desk_3d.tscn" id="2_desk"]
 
+[ext_resource type="Shader" path="res://materials/guild_film.gdshader" id="3_film"]
+[ext_resource type="Script" path="res://scripts/guild_film.gd" id="4_film_bounds"]
+
+[sub_resource type="ShaderMaterial" id="FilmMaterial"]
+shader = ExtResource("3_film")
+shader_parameter/panel_pixel_size = 3.0
+shader_parameter/edge_grain = 0.45
+
 [sub_resource type="StyleBoxFlat" id="DialoguePaper"]
 bg_color = Color(0.94510, 0.90588, 0.82353, 1)
 corner_radius_top_left = 10
@@ -391,3 +399,18 @@ offset_right = 1036.0
 offset_bottom = -5.0
 mouse_filter = 2
 color = Color(0.87843, 0.76078, 0.49804, 1)
+
+
+[node name="FilmEffects" type="CanvasLayer" parent="."]
+layer = 2
+
+[node name="Film" type="ColorRect" parent="FilmEffects" node_paths=PackedStringArray("panels")]
+material = SubResource("FilmMaterial")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("4_film_bounds")
+panels = [NodePath("../../Overlay/Rectangle2"), NodePath("../../Overlay/Rectangle3"), NodePath("../../Overlay/Rectangle4"), NodePath("../../Overlay/Rectangle5")]

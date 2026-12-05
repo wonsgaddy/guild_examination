@@ -9,7 +9,7 @@
 
 [sub_resource type="Environment" id="DeskEnvironment"]
 background_mode = 1
-background_color = Color(0.24314, 0.16471, 0.12941, 1)
+background_color = Color(0.095, 0.075, 0.063, 1)
 ambient_light_source = 3
 ambient_light_color = Color(1.00000, 0.94510, 0.86275, 1)
 ambient_light_energy = 0.66

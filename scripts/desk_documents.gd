@@ -2,8 +2,8 @@ extends Node3D
 
 const DESKTOP_HEIGHT := 1.91875
 # Keep documents on the visible tabletop below the conversation panels.
-const DRAG_AREA_MIN := Vector2(-1.90, -0.32)
-const DRAG_AREA_MAX := Vector2(1.90, 0.86)
+const DRAG_AREA_MIN := Vector2(-1.76, -0.32)
+const DRAG_AREA_MAX := Vector2(1.76, 0.65)
 const LIFT := 0.13
 const STACK_GAP := 0.005
 
