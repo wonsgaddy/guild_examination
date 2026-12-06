@@ -4,6 +4,8 @@
 [ext_resource type="Shader" path="res://materials/room_surface.gdshader" id="2_surface"]
 [ext_resource type="PackedScene" path="res://scenes/clerk_placeholder.tscn" id="3_clerk"]
 
+[ext_resource type="PackedScene" path="res://scenes/pixel_outline.tscn" id="10_outline"]
+
 [sub_resource type="Environment" id="RoomEnvironment"]
 background_mode = 1
 background_color = Color(0.17255, 0.1098, 0.14118, 1)
@@ -91,6 +93,8 @@ position = Vector3(0, 1.4, 6.25)
 keep_aspect = 0
 fov = 74.0
 current = true
+
+[node name="PixelOutline" parent="FrontCamera" instance=ExtResource("10_outline")]
 
 [node name="WarmKey" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-33, -37, 0)

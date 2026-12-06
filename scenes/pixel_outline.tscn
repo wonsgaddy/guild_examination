@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://materials/pixel_outline.gdshader" id="1_outline"]
+
+[sub_resource type="ShaderMaterial" id="OutlineMaterial"]
+render_priority = 100
+shader = ExtResource("1_outline")
+
+[sub_resource type="QuadMesh" id="ScreenQuad"]
+size = Vector2(2, 2)
+
+[node name="PixelOutline" type="MeshInstance3D"]
+position = Vector3(0, 0, -1)
+material_override = SubResource("OutlineMaterial")
+extra_cull_margin = 4.0
+cast_shadow = 0
+mesh = SubResource("ScreenQuad")

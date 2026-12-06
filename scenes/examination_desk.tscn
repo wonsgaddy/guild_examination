@@ -11,6 +11,8 @@
 [ext_resource type="Texture2D" path="res://assets/sample_id_photo.png" id="8_id_photo"]
 [ext_resource type="Texture2D" path="res://assets/sample_quest_photo.png" id="9_quest_photo"]
 
+[ext_resource type="PackedScene" path="res://scenes/pixel_outline.tscn" id="10_outline"]
+
 [sub_resource type="PlaneMesh" id="CardFace"]
 size = Vector2(0.209, 0.126)
 
@@ -31,12 +33,14 @@ ambient_light_energy = 0.52
 environment = SubResource("DeskEnvironment")
 
 [node name="DeskCamera" type="Camera3D" parent="."]
-position = Vector3(0, 2.279, 1.392)
-rotation_degrees = Vector3(-42, 0, 0)
+position = Vector3(0, 2.412, 1.256)
+rotation_degrees = Vector3(-48, 0, 0)
 keep_aspect = 0
 fov = 55.0
-v_offset = -0.064
+v_offset = -0.005
 current = true
+
+[node name="PixelOutline" parent="DeskCamera" instance=ExtResource("10_outline")]
 
 [node name="DeskKey" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-56, -34, 0)
@@ -56,7 +60,7 @@ light_color = Color(0.90196, 0.72549, 0.67451, 1)
 light_energy = 0.24
 
 [node name="WoodenDesk" parent="." instance=ExtResource("1_wooden_desk")]
-scale = Vector3(1.44, 1, 1)
+scale = Vector3(1.82, 1, 1.39)
 
 [node name="Documents" type="Node3D" parent="."]
 
