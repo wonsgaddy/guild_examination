@@ -2,7 +2,8 @@ extends Control
 
 const TABLE := Rect2(-0.78, -0.265, 1.56, 0.635)
 const STAMP_CHARGE_TIME := 0.46
-const CARD_FLIP_SPEED := PI / 0.23
+const CARD_WHEEL_ANGLE := PI / 12.0
+const CARD_ROTATION_RESPONSE := 23.0
 const INK_PIXEL_SIZE := 0.00113
 const APPROVAL_INK := preload("res://assets/approval_imprint.png")
 const REJECTION_INK := preload("res://assets/rejection_imprint.png")
@@ -21,6 +22,7 @@ var _over_desk := false
 var _target := Vector2.ZERO
 var _charge := -1.0
 var _card_roll := 0.0
+var _card_roll_target := 0.0
 var _card_drop_pending := false
 var _card_drop_cursor := Vector2.ZERO
 var _strike_motion: Tween
@@ -58,7 +60,8 @@ func _input(event: InputEvent) -> void:
 				_put_down(_held.is_stamp())
 		MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
 			if event.pressed and _held:
-				_wheel(1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
+				var direction := 1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1
+				_wheel(direction, event.factor if event.factor > 0.0 else 1.0)
 
 
 func _left_press() -> void:
@@ -72,11 +75,11 @@ func _left_press() -> void:
 		_put_down()
 
 
-func _wheel(direction: int) -> void:
+func _wheel(direction: int, amount: float) -> void:
 	match _held.kind:
 		DeskProp.Kind.CARD:
 			if not _card_drop_pending:
-				_held.back_up = not _held.back_up
+				_card_roll_target = clampf(_card_roll_target + direction * amount * CARD_WHEEL_ANGLE, 0.0, PI)
 		DeskProp.Kind.PAPER:
 			inspection.inspect(_held, direction)
 
@@ -87,8 +90,10 @@ func _process(delta: float) -> void:
 
 	var card := _held.kind == DeskProp.Kind.CARD
 	if card:
-		_card_roll = move_toward(_card_roll, _held.resting_rotation().z, CARD_FLIP_SPEED * delta)
-		if _card_drop_pending and is_equal_approx(_card_roll, _held.resting_rotation().z):
+		_card_roll = lerpf(_card_roll, _card_roll_target, 1.0 - exp(-CARD_ROTATION_RESPONSE * delta))
+		if absf(_card_roll - _card_roll_target) < 0.006:
+			_card_roll = _card_roll_target
+		if _card_drop_pending and is_equal_approx(_card_roll, _card_roll_target):
 			_held.rotation = _held.resting_rotation()
 			_put_down()
 			return
@@ -109,7 +114,7 @@ func _process(delta: float) -> void:
 	var flip_clearance := absf(sin(_card_roll)) * _held.dimensions.x * _held.scale.x * 0.5 if card else 0.0
 	lift += flip_clearance
 	var height := _support_height(_held, next) + lift
-	next = _constrain(_held, next, height)
+	next = _constrain(_held, next, height, flip_clearance)
 	height = _support_height(_held, next) + lift
 	var movement := next - _target
 	_target = next
@@ -143,6 +148,7 @@ func _pick_up() -> void:
 	if _held:
 		_target = _held.rest_center
 		_card_roll = _held.resting_rotation().z
+		_card_roll_target = _card_roll
 		_resettle()
 
 
@@ -161,14 +167,14 @@ func _project(point: Vector2, height: float) -> Vector2:
 	return Vector2(hit.x, hit.z)
 
 
-func _constrain(item: DeskProp, center: Vector2, height := 0.0) -> Vector2:
+func _constrain(item: DeskProp, center: Vector2, height := 0.0, flip_clearance := 0.0) -> Vector2:
 	var extent := item.footprint(Vector2.ZERO).size * 0.5
 	var first := TABLE.position + extent
 	var last := TABLE.end - extent
 	if height > 0.0 and not item.is_stamp():
 		# Reserve room for the lifted, tilted face below the upper character viewport.
 		var top := room_view.get_global_rect().end.y - view.get_global_rect().position.y
-		var face_y := height + item.dimensions.y * item.scale.y + 0.022
+		var face_y := height + flip_clearance + item.dimensions.y * item.scale.y + 0.022
 		var visible_back := _project(Vector2(view.size.x * 0.5, top + 6.0), face_y).y
 		first.y = clampf(visible_back + extent.y, first.y, last.y)
 	return center.clamp(first, last)
@@ -184,11 +190,15 @@ func _support_height(item: DeskProp, center: Vector2) -> float:
 
 
 func _put_down(return_home := false) -> void:
-	if _held.kind == DeskProp.Kind.CARD and not is_equal_approx(_card_roll, _held.resting_rotation().z):
+	if _held.kind == DeskProp.Kind.CARD:
 		if not _card_drop_pending:
-			_card_drop_cursor = _cursor
-			_card_drop_pending = true
-		return
+			_held.back_up = _card_roll >= PI * 0.5
+			_card_roll_target = _held.resting_rotation().z
+		if not is_equal_approx(_card_roll, _card_roll_target):
+			if not _card_drop_pending:
+				_card_drop_cursor = _cursor
+				_card_drop_pending = true
+			return
 	var pointer := _card_drop_cursor if _card_drop_pending else _cursor
 	_card_drop_pending = false
 	if _striking():
