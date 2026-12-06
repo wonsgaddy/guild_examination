@@ -2,7 +2,8 @@
 
 [ext_resource type="Texture2D" path="res://assets/background.png" id="1_background"]
 [ext_resource type="Shader" path="res://materials/room_surface.gdshader" id="2_surface"]
-[ext_resource type="PackedScene" path="res://scenes/clerk_placeholder.tscn" id="3_clerk"]
+[ext_resource type="Texture2D" path="res://assets/center_clerk_2d.png" id="3_center_clerk"]
+[ext_resource type="Texture2D" path="res://assets/rear_traveler_2d.png" id="4_rear_traveler"]
 
 [ext_resource type="PackedScene" path="res://scenes/pixel_outline.tscn" id="10_outline"]
 
@@ -84,9 +85,21 @@ rotation_degrees = Vector3(180, 0, 0)
 material_override = SubResource("SideWalls")
 cast_shadow = 0
 
-[node name="Clerk" parent="." instance=ExtResource("3_clerk")]
-position = Vector3(-1.41, 0.23, 1.43)
-scale = Vector3(1.01, 1.01, 1.01)
+[node name="Characters" type="Node3D" parent="."]
+
+[node name="CenterClerk" type="Sprite3D" parent="Characters"]
+position = Vector3(0, 1.33, 1.35)
+pixel_size = 0.016
+texture = ExtResource("3_center_clerk")
+texture_filter = 0
+alpha_cut = 1
+
+[node name="RearTraveler" type="Sprite3D" parent="Characters"]
+position = Vector3(-1.67, 1.23, 0.55)
+pixel_size = 0.0145
+texture = ExtResource("4_rear_traveler")
+texture_filter = 0
+alpha_cut = 1
 
 [node name="FrontCamera" type="Camera3D" parent="."]
 position = Vector3(0, 1.4, 6.25)
