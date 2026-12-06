@@ -1,10 +1,15 @@
 class_name OnDemandViewport
 extends SubViewport
 
+@export var reads_depth_texture := false
+
 var _live := false
 
 
 func _ready() -> void:
+	# Android GLES can discard a multisampled depth texture before the outline samples it.
+	if reads_depth_texture and OS.has_feature("android") and RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		msaa_3d = MSAA_DISABLED
 	size_changed.connect(request_frame)
 	var container := get_parent() as SubViewportContainer
 	container.visibility_changed.connect(_sync_visibility)

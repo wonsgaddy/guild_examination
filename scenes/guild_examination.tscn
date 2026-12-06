@@ -51,6 +51,7 @@ own_world_3d = true
 msaa_3d = 2
 render_target_update_mode = 1
 script = ExtResource("7_on_demand")
+reads_depth_texture = true
 
 [node name="Desk" parent="DeskView/DeskViewport" instance=ExtResource("2_desk")]
 
@@ -67,6 +68,7 @@ own_world_3d = true
 msaa_3d = 2
 render_target_update_mode = 1
 script = ExtResource("7_on_demand")
+reads_depth_texture = true
 
 [node name="Room" parent="RoomView/RoomViewport" instance=ExtResource("1_room")]
 
@@ -85,6 +87,7 @@ gui_disable_input = true
 msaa_3d = 2
 render_target_update_mode = 1
 script = ExtResource("7_on_demand")
+reads_depth_texture = true
 
 [node name="Shelf" parent="ShelfView/ShelfViewport" instance=ExtResource("8_shelf")]
 
@@ -130,6 +133,7 @@ gui_disable_input = true
 msaa_3d = 2
 render_target_update_mode = 0
 script = ExtResource("7_on_demand")
+reads_depth_texture = true
 
 [node name="Stage" type="Node3D" parent="PaperInspection/InspectionViewport"]
 
