@@ -20,10 +20,10 @@ func _ready() -> void:
 
 func flutter(movement: Vector2, delta: float) -> void:
 	_phase += delta * 11.0
-	var acceleration := movement / maxf(delta, 0.001)
+	var velocity := movement / maxf(delta, 0.001)
 	var desired := Vector2(
-		sin(_phase) * 0.0040 + clampf(acceleration.y * 0.006, -0.005, 0.005),
-		cos(_phase * 0.86) * 0.0025 - clampf(acceleration.x * 0.004, -0.004, 0.004)
+		sin(_phase) * 0.0040 + clampf(velocity.y * 0.006, -0.005, 0.005),
+		cos(_phase * 0.86) * 0.0025 - clampf(velocity.x * 0.004, -0.004, 0.004)
 	)
 	set_bend(bend.lerp(desired, 1.0 - exp(-13.0 * delta)))
 
@@ -56,7 +56,8 @@ func _subdivide(mesh: ArrayMesh) -> ArrayMesh:
 	var arrays := mesh.surface_get_arrays(0)
 	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
-	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(vertices.size()))
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null \
+		else PackedInt32Array(range(vertices.size()))
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	surface.set_smooth_group(-1)

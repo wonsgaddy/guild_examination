@@ -3,7 +3,7 @@ extends SubViewportContainer
 
 const FIRST_HEIGHT := 0.67
 const HEIGHT_STEP := 0.11
-const MAX_HEIGHT := 0.91
+const ZOOM_LEVELS := 3
 
 @onready var _viewport: SubViewport = $InspectionViewport
 @onready var _stage: Node3D = $InspectionViewport/Stage
@@ -17,7 +17,7 @@ var _animation: Tween
 
 
 func inspect(paper: DeskProp, direction: int) -> void:
-	_zoom = clampi(_zoom + direction, 0, 3)
+	_zoom = clampi(_zoom + direction, 0, ZOOM_LEVELS)
 	if _zoom == 0:
 		close()
 		return
@@ -26,7 +26,7 @@ func inspect(paper: DeskProp, direction: int) -> void:
 	if is_instance_valid(_animation):
 		_animation.kill()
 	var flex := _paper.get_node("Flex") as PaperFlex
-	var height_fraction := minf(FIRST_HEIGHT + (_zoom - 1) * HEIGHT_STEP, MAX_HEIGHT)
+	var height_fraction := FIRST_HEIGHT + (_zoom - 1) * HEIGHT_STEP
 	var camera_size := _paper.dimensions.z * _paper.scale.z / height_fraction
 	_animation = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_animation.tween_property(_camera, "size", camera_size, 0.17)

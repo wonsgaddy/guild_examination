@@ -14,8 +14,7 @@ const REJECTION_INK := preload("res://assets/rejection_imprint.png")
 @onready var desk: Node3D = $DeskView/DeskViewport/Desk
 @onready var inspection: PaperInspection = $PaperInspection
 
-var _props: Array[DeskProp] = []
-var _rest_order: Array[DeskProp] = []
+var _stack_order: Array[DeskProp] = []
 var _held: DeskProp
 var _cursor := Vector2.ZERO
 var _over_desk := false
@@ -32,8 +31,7 @@ var _settle_motion: Tween
 func _ready() -> void:
 	for group_path in ["Documents", "Stamps"]:
 		for item: DeskProp in desk.get_node(group_path).get_children():
-			_props.append(item)
-			_rest_order.append(item)
+			_stack_order.append(item)
 
 
 func _notification(what: int) -> void:
@@ -114,33 +112,35 @@ func _process(delta: float) -> void:
 	var flip_clearance := absf(sin(_card_roll)) * _held.dimensions.x * _held.scale.x * 0.5 if card else 0.0
 	lift += flip_clearance
 	var height := _support_height(_held, next) + lift
-	next = _constrain(_held, next, height, flip_clearance)
-	height = _support_height(_held, next) + lift
+	var visible_target := _constrain(_held, next, height, flip_clearance)
+	if next != visible_target:
+		next = visible_target
+		height = _support_height(_held, next) + lift
 	var movement := next - _target
 	_target = next
 	var paper := _held.kind == DeskProp.Kind.PAPER
-	var bend_limit := 0.065 if paper else 0.023
-	if paper:
-		(_held.get_node("Flex") as PaperFlex).flutter(movement, delta)
-	var pitch := clampf(movement.y * 3.0, -bend_limit, bend_limit)
-	var roll := clampf(-movement.x * 3.0, -bend_limit, bend_limit)
-	if charge_ratio > 0.0:
-		roll += sin(_charge * 65.0) * 0.032 * charge_ratio
-	var tilt := Vector3(pitch, _held.rest_yaw, roll)
 	var response := 1.0 - exp(-delta * (17.0 if paper else 26.0))
 	_held.position = _held.position.lerp(Vector3(next.x, height, next.y), response)
 	if card:
 		_held.position.y = maxf(_held.position.y, height - 0.016)
 		_held.rotation = Vector3(0, _held.rest_yaw, _card_roll)
-	else:
-		_held.rotation = _held.rotation.lerp(tilt, response)
+		return
+
+	if paper:
+		(_held.get_node("Flex") as PaperFlex).flutter(movement, delta)
+	var bend_limit := 0.065 if paper else 0.023
+	var pitch := clampf(movement.y * 3.0, -bend_limit, bend_limit)
+	var roll := clampf(-movement.x * 3.0, -bend_limit, bend_limit)
+	if charge_ratio > 0.0:
+		roll += sin(_charge * 65.0) * 0.032 * charge_ratio
+	_held.rotation = _held.rotation.lerp(Vector3(pitch, _held.rest_yaw, roll), response)
 
 
 func _pick_up() -> void:
 	var origin := camera.project_ray_origin(_cursor)
 	var direction := camera.project_ray_normal(_cursor)
 	var nearest := INF
-	for item in _props:
+	for item in _stack_order:
 		var distance := item.hit_distance(origin, direction)
 		if distance < nearest:
 			_held = item
@@ -183,7 +183,7 @@ func _constrain(item: DeskProp, center: Vector2, height := 0.0, flip_clearance :
 func _support_height(item: DeskProp, center: Vector2) -> float:
 	var height := item.rest_y
 	var footprint := item.footprint(center)
-	for prop in _props:
+	for prop in _stack_order:
 		if prop != item and footprint.intersects(prop.footprint(prop.rest_center)):
 			height = maxf(height, prop.position.y + prop.top_offset() + 0.001)
 	return height + item.bottom_offset()
@@ -214,13 +214,13 @@ func _put_down(return_home := false) -> void:
 		var landing := _constrain(prop, _project(pointer, prop.rest_y))
 		prop.rest_center = _constrain(prop, landing, _support_height(prop, landing))
 
-	inspection.close()
-	prop.show()
-	_rest_order.erase(prop)
+	if inspection.visible:
+		inspection.close()
+	_stack_order.erase(prop)
 	if return_home:
-		_rest_order.push_front(prop)
+		_stack_order.push_front(prop)
 	else:
-		_rest_order.append(prop)
+		_stack_order.append(prop)
 	_resettle(prop)
 
 
@@ -229,7 +229,7 @@ func _resettle(placed: DeskProp = null) -> void:
 		_settle_motion.kill()
 	_settle_motion = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	var heights: Dictionary[DeskProp, float] = {}
-	for prop in _rest_order:
+	for prop in _stack_order:
 		if prop == _held:
 			continue
 		var height := prop.rest_y
@@ -257,7 +257,7 @@ func _strike() -> void:
 	var document: DeskProp
 	var document_hit := Vector3.ZERO
 	var nearest := INF
-	for item in _props:
+	for item in _stack_order:
 		if item.is_stamp():
 			continue
 		var hit: Variant = item.print_point(origin, direction, texture.get_size() * INK_PIXEL_SIZE)

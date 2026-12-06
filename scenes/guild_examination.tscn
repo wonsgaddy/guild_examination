@@ -3,11 +3,9 @@
 [ext_resource type="PackedScene" path="res://scenes/guild_room.tscn" id="1_room"]
 [ext_resource type="PackedScene" path="res://scenes/examination_desk.tscn" id="2_desk"]
 [ext_resource type="Texture2D" path="res://assets/guild_frame_alpha.png" id="3_frame"]
-
 [ext_resource type="Script" path="res://scripts/desk_interaction.gd" id="4_interaction"]
-
 [ext_resource type="Script" path="res://scripts/paper_inspection.gd" id="5_inspection"]
-[ext_resource type="PackedScene" path="res://scenes/pixel_outline.tscn" id="6_outline"]
+[ext_resource type="PackedScene" path="res://scenes/outline.tscn" id="6_outline"]
 
 [sub_resource type="Environment" id="InspectionEnvironment"]
 background_mode = 0
@@ -63,7 +61,6 @@ mouse_filter = 2
 texture = ExtResource("3_frame")
 expand_mode = 1
 
-
 [node name="PaperInspection" type="SubViewportContainer" parent="."]
 visible = false
 anchors_preset = 15
@@ -92,7 +89,7 @@ size = 0.8
 environment = SubResource("InspectionEnvironment")
 current = true
 
-[node name="PixelOutline" parent="PaperInspection/InspectionViewport/Stage/InspectionCamera" instance=ExtResource("6_outline")]
+[node name="Outline" parent="PaperInspection/InspectionViewport/Stage/InspectionCamera" instance=ExtResource("6_outline")]
 
 [node name="ReadingLight" type="DirectionalLight3D" parent="PaperInspection/InspectionViewport/Stage"]
 rotation_degrees = Vector3(-58, -25, 0)

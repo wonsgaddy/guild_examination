@@ -5,14 +5,11 @@
 [ext_resource type="PackedScene" path="res://assets/quest_sheet.glb" id="3_quest_sheet"]
 [ext_resource type="PackedScene" path="res://assets/approve_stamp.glb" id="4_approve_stamp"]
 [ext_resource type="PackedScene" path="res://assets/reject_stamp.glb" id="5_reject_stamp"]
-
 [ext_resource type="Script" path="res://scripts/desk_prop.gd" id="6_prop"]
 [ext_resource type="Script" path="res://scripts/desk_document_face.gd" id="7_face"]
 [ext_resource type="Texture2D" path="res://assets/sample_id_photo.png" id="8_id_photo"]
 [ext_resource type="Texture2D" path="res://assets/sample_quest_photo.png" id="9_quest_photo"]
-
-[ext_resource type="PackedScene" path="res://scenes/pixel_outline.tscn" id="10_outline"]
-
+[ext_resource type="PackedScene" path="res://scenes/outline.tscn" id="10_outline"]
 [ext_resource type="Script" path="res://scripts/paper_flex.gd" id="11_flex"]
 
 [sub_resource type="PlaneMesh" id="CardFace"]
@@ -32,7 +29,6 @@ ambient_light_energy = 0.52
 
 [node name="ExaminationDesk" type="Node3D"]
 
-
 [node name="DeskEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("DeskEnvironment")
 
@@ -44,7 +40,7 @@ fov = 55.0
 v_offset = -0.005
 current = true
 
-[node name="PixelOutline" parent="DeskCamera" instance=ExtResource("10_outline")]
+[node name="Outline" parent="DeskCamera" instance=ExtResource("10_outline")]
 
 [node name="DeskKey" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-56, -34, 0)
@@ -68,7 +64,6 @@ scale = Vector3(1.82, 1, 1.39)
 
 [node name="Documents" type="Node3D" parent="."]
 
-
 [node name="GuildId" parent="Documents" instance=ExtResource("2_guild_id")]
 position = Vector3(-0.458, 1.051, 0.108)
 rotation_degrees = Vector3(0, 10, 0)
@@ -86,7 +81,6 @@ kind = 0
 dimensions = Vector3(0.294, 0.004, 0.400)
 
 [node name="Stamps" type="Node3D" parent="."]
-
 
 [node name="ApproveStamp" parent="Stamps" instance=ExtResource("4_approve_stamp")]
 position = Vector3(0.277, 1.049, 0.092)
