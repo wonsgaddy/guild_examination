@@ -30,12 +30,13 @@ offset_top = 479.0
 offset_right = 1920.0
 offset_bottom = 1080.0
 mouse_filter = 2
+texture_filter = 2
 stretch = true
 
 [node name="DeskViewport" type="SubViewport" parent="DeskView"]
 size = Vector2i(1920, 601)
 own_world_3d = true
-msaa_3d = 0
+msaa_3d = 2
 render_target_update_mode = 4
 
 [node name="Desk" parent="DeskView/DeskViewport" instance=ExtResource("2_desk")]
@@ -44,12 +45,13 @@ render_target_update_mode = 4
 offset_right = 1920.0
 offset_bottom = 495.0
 mouse_filter = 2
+texture_filter = 2
 stretch = true
 
 [node name="RoomViewport" type="SubViewport" parent="RoomView"]
 size = Vector2i(1920, 495)
 own_world_3d = true
-msaa_3d = 0
+msaa_3d = 2
 render_target_update_mode = 4
 
 [node name="Room" parent="RoomView/RoomViewport" instance=ExtResource("1_room")]
@@ -68,7 +70,7 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-texture_filter = 1
+texture_filter = 2
 stretch = true
 script = ExtResource("5_inspection")
 
@@ -77,6 +79,7 @@ size = Vector2i(1920, 1080)
 own_world_3d = true
 transparent_bg = true
 gui_disable_input = true
+msaa_3d = 2
 render_target_update_mode = 0
 
 [node name="Stage" type="Node3D" parent="PaperInspection/InspectionViewport"]
