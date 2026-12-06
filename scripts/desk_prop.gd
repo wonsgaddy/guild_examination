@@ -6,6 +6,8 @@ enum Kind { PAPER, CARD, APPROVAL, REJECTION }
 @export var kind: Kind
 @export var dimensions: Vector3 = Vector3(0.2, 0.01, 0.15)
 
+var back_up := false
+
 @onready var home_position := position
 @onready var rest_center := Vector2(position.x, position.z)
 @onready var rest_y := position.y
@@ -14,6 +16,18 @@ enum Kind { PAPER, CARD, APPROVAL, REJECTION }
 
 func is_stamp() -> bool:
 	return kind == Kind.APPROVAL or kind == Kind.REJECTION
+
+
+func resting_rotation() -> Vector3:
+	return Vector3(0, rest_yaw, PI if back_up else 0.0)
+
+
+func bottom_offset() -> float:
+	return (dimensions.y + 0.004) * scale.y if back_up else 0.0
+
+
+func top_offset() -> float:
+	return 0.0 if back_up else dimensions.y * scale.y
 
 
 func hit_distance(origin: Vector3, direction: Vector3) -> float:
@@ -37,7 +51,8 @@ func footprint(center: Vector2) -> Rect2:
 
 
 func print_point(origin: Vector3, direction: Vector3, ink_size: Vector2) -> Variant:
-	var face := Plane(global_basis.y.normalized(), to_global(Vector3.UP * dimensions.y))
+	var face_height := 0.0 if back_up else dimensions.y
+	var face := Plane(global_basis.y.normalized(), to_global(Vector3.UP * face_height))
 	var hit: Variant = face.intersects_ray(origin, direction)
 	if hit == null:
 		return null

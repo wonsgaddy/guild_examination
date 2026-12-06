@@ -1,13 +1,18 @@
 class_name PaperInspection
-extends Control
+extends SubViewportContainer
 
 const FIRST_HEIGHT := 0.67
 const HEIGHT_STEP := 0.11
 const MAX_HEIGHT := 0.91
 
-@onready var _page: TextureRect = $Page
+@onready var _viewport: SubViewport = $InspectionViewport
+@onready var _stage: Node3D = $InspectionViewport/Stage
+@onready var _camera: Camera3D = $InspectionViewport/Stage/InspectionCamera
 
 var _zoom := 0
+var _paper: DeskProp
+var _desk_parent: Node
+var _desk_transform: Transform3D
 var _animation: Tween
 
 
@@ -16,51 +21,37 @@ func inspect(paper: DeskProp, direction: int) -> void:
 	if _zoom == 0:
 		close()
 		return
-	if not visible:
-		_bind(paper)
-		show()
+	if not _paper:
+		_open(paper)
 	if is_instance_valid(_animation):
 		_animation.kill()
-	_animation = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_animation.tween_method(_resize, _page.size.y, _target_height(), 0.16)
+	var flex := _paper.get_node("Flex") as PaperFlex
+	var height_fraction := minf(FIRST_HEIGHT + (_zoom - 1) * HEIGHT_STEP, MAX_HEIGHT)
+	var camera_size := _paper.dimensions.z * _paper.scale.z / height_fraction
+	_animation = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_animation.tween_property(_camera, "size", camera_size, 0.17)
+	_animation.tween_method(flex.set_bend, flex.bend, Vector2.ZERO, 0.19)
+
+
+func _open(paper: DeskProp) -> void:
+	_paper = paper
+	_desk_parent = paper.get_parent()
+	_desk_transform = paper.transform
+	paper.reparent(_stage, false)
+	paper.position = Vector3.ZERO
+	paper.rotation = paper.resting_rotation()
+	_camera.size = paper.dimensions.z * paper.scale.z / 0.46
+	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	show()
 
 
 func close() -> void:
 	if is_instance_valid(_animation):
 		_animation.kill()
 	_zoom = 0
+	if _paper:
+		_paper.reparent(_desk_parent, false)
+		_paper.transform = _desk_transform
+		_paper = null
+	_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	hide()
-
-
-func _bind(paper: DeskProp) -> void:
-	var face := paper.get_node("Face") as DeskDocumentFace
-	var surface := face.mesh as PlaneMesh
-	_page.texture = face.front_texture()
-	for old_mark in _page.get_children():
-		_page.remove_child(old_mark)
-		old_mark.queue_free()
-	for child in paper.get_children():
-		if child is Sprite3D:
-			var ink := child as Sprite3D
-			var mark := TextureRect.new()
-			mark.texture = ink.texture
-			mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var place := Vector2(ink.position.x, ink.position.z) / surface.size + Vector2(0.5, 0.5)
-			var extent := ink.texture.get_size() * ink.pixel_size / surface.size
-			mark.anchor_left = place.x - extent.x * 0.5
-			mark.anchor_top = place.y - extent.y * 0.5
-			mark.anchor_right = place.x + extent.x * 0.5
-			mark.anchor_bottom = place.y + extent.y * 0.5
-			_page.add_child(mark)
-	_resize(get_viewport_rect().size.y * 0.46)
-
-
-func _target_height() -> float:
-	return get_viewport_rect().size.y * minf(FIRST_HEIGHT + (_zoom - 1) * HEIGHT_STEP, MAX_HEIGHT)
-
-
-func _resize(height: float) -> void:
-	var aspect := _page.texture.get_size().aspect()
-	_page.size = Vector2(height * aspect, height)
-	_page.position = (get_viewport_rect().size - _page.size) * 0.5

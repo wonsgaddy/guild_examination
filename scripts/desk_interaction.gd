@@ -2,7 +2,7 @@ extends Control
 
 const TABLE := Rect2(-0.78, -0.265, 1.56, 0.635)
 const STAMP_CHARGE_TIME := 0.46
-const CARD_WHEEL_STEP := PI / 12.0
+const CARD_FLIP_SPEED := PI / 0.23
 const INK_PIXEL_SIZE := 0.00113
 const APPROVAL_INK := preload("res://assets/approval_imprint.png")
 const REJECTION_INK := preload("res://assets/rejection_imprint.png")
@@ -20,6 +20,9 @@ var _cursor := Vector2.ZERO
 var _over_desk := false
 var _target := Vector2.ZERO
 var _charge := -1.0
+var _card_roll := 0.0
+var _card_drop_pending := false
+var _card_drop_cursor := Vector2.ZERO
 var _strike_motion: Tween
 var _settle_motion: Tween
 
@@ -72,17 +75,25 @@ func _left_press() -> void:
 func _wheel(direction: int) -> void:
 	match _held.kind:
 		DeskProp.Kind.CARD:
-			_held.rest_yaw += CARD_WHEEL_STEP * direction
+			if not _card_drop_pending:
+				_held.back_up = not _held.back_up
 		DeskProp.Kind.PAPER:
 			inspection.inspect(_held, direction)
-			_held.visible = not inspection.visible
 
 
 func _process(delta: float) -> void:
 	if not _held or inspection.visible or _striking():
 		return
 
-	var next := _constrain(_held, _project(_cursor, _held.rest_y))
+	var card := _held.kind == DeskProp.Kind.CARD
+	if card:
+		_card_roll = move_toward(_card_roll, _held.resting_rotation().z, CARD_FLIP_SPEED * delta)
+		if _card_drop_pending and is_equal_approx(_card_roll, _held.resting_rotation().z):
+			_held.rotation = _held.resting_rotation()
+			_put_down()
+			return
+	var pointer := _card_drop_cursor if _card_drop_pending else _cursor
+	var next := _constrain(_held, _project(pointer, _held.rest_y))
 	if _charge >= 0.0:
 		if not _over_desk:
 			_charge = -1.0
@@ -95,6 +106,8 @@ func _process(delta: float) -> void:
 
 	var charge_ratio := clampf(_charge / STAMP_CHARGE_TIME, 0.0, 1.0)
 	var lift := _lift_height(_held) + 0.085 * charge_ratio
+	var flip_clearance := absf(sin(_card_roll)) * _held.dimensions.x * _held.scale.x * 0.5 if card else 0.0
+	lift += flip_clearance
 	var height := _support_height(_held, next) + lift
 	next = _constrain(_held, next, height)
 	height = _support_height(_held, next) + lift
@@ -111,7 +124,11 @@ func _process(delta: float) -> void:
 	var tilt := Vector3(pitch, _held.rest_yaw, roll)
 	var response := 1.0 - exp(-delta * (17.0 if paper else 26.0))
 	_held.position = _held.position.lerp(Vector3(next.x, height, next.y), response)
-	_held.rotation = _held.rotation.lerp(tilt, response)
+	if card:
+		_held.position.y = maxf(_held.position.y, height - 0.016)
+		_held.rotation = Vector3(0, _held.rest_yaw, _card_roll)
+	else:
+		_held.rotation = _held.rotation.lerp(tilt, response)
 
 
 func _pick_up() -> void:
@@ -125,6 +142,7 @@ func _pick_up() -> void:
 			nearest = distance
 	if _held:
 		_target = _held.rest_center
+		_card_roll = _held.resting_rotation().z
 		_resettle()
 
 
@@ -161,11 +179,18 @@ func _support_height(item: DeskProp, center: Vector2) -> float:
 	var footprint := item.footprint(center)
 	for prop in _props:
 		if prop != item and footprint.intersects(prop.footprint(prop.rest_center)):
-			height = maxf(height, prop.position.y + prop.dimensions.y * prop.scale.y + 0.001)
-	return height
+			height = maxf(height, prop.position.y + prop.top_offset() + 0.001)
+	return height + item.bottom_offset()
 
 
 func _put_down(return_home := false) -> void:
+	if _held.kind == DeskProp.Kind.CARD and not is_equal_approx(_card_roll, _held.resting_rotation().z):
+		if not _card_drop_pending:
+			_card_drop_cursor = _cursor
+			_card_drop_pending = true
+		return
+	var pointer := _card_drop_cursor if _card_drop_pending else _cursor
+	_card_drop_pending = false
 	if _striking():
 		_strike_motion.kill()
 	var prop := _held
@@ -176,7 +201,7 @@ func _put_down(return_home := false) -> void:
 	elif inspection.visible:
 		prop.rest_center = _target
 	else:
-		var landing := _constrain(prop, _project(_cursor, prop.rest_y))
+		var landing := _constrain(prop, _project(pointer, prop.rest_y))
 		prop.rest_center = _constrain(prop, landing, _support_height(prop, landing))
 
 	inspection.close()
@@ -201,11 +226,12 @@ func _resettle(placed: DeskProp = null) -> void:
 		var footprint := prop.footprint(prop.rest_center)
 		for support in heights:
 			if footprint.intersects(support.footprint(support.rest_center)):
-				height = maxf(height, heights[support] + support.dimensions.y * support.scale.y + 0.001)
+				height = maxf(height, heights[support] + support.top_offset() + 0.001)
+		height += prop.bottom_offset()
 		heights[prop] = height
 		var landing := Vector3(prop.rest_center.x, height, prop.rest_center.y)
 		_settle_motion.tween_property(prop, "position", landing, 0.21)
-		_settle_motion.tween_property(prop, "rotation", Vector3(0, prop.rest_yaw, 0), 0.17)
+		_settle_motion.tween_property(prop, "rotation", prop.resting_rotation(), 0.17)
 	if placed and placed.kind == DeskProp.Kind.PAPER:
 		var flex := placed.get_node("Flex") as PaperFlex
 		_settle_motion.tween_method(flex.set_bend, flex.bend, Vector2.ZERO, 0.13)
@@ -249,10 +275,11 @@ func _leave_ink(document: DeskProp, local: Vector3, texture: Texture2D) -> void:
 	ink.texture = texture
 	ink.pixel_size = INK_PIXEL_SIZE
 	ink.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	ink.rotation_degrees.x = -90.0
+	var side := -1.0 if document.back_up else 1.0
+	ink.rotation_degrees.x = -90.0 * side
 	ink.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var mark_count := document.find_children("InkMark*", "Sprite3D", false, false).size()
-	ink.position = local + Vector3.UP * (0.0016 + minf(mark_count * 0.00008, 0.002))
+	ink.position = local + Vector3.UP * side * (0.0016 + minf(mark_count * 0.00008, 0.002))
 	document.add_child(ink, true)
 	if document.kind == DeskProp.Kind.PAPER:
 		(document.get_node("Flex") as PaperFlex).add_ink(ink)

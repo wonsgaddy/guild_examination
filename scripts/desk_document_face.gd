@@ -26,10 +26,6 @@ func _ready() -> void:
 	_redraw()
 
 
-func front_texture() -> Texture2D:
-	return _display.get_texture()
-
-
 func set_content(new_title: String, new_lines: PackedStringArray, new_photo: Texture2D) -> void:
 	title = new_title
 	lines = new_lines
