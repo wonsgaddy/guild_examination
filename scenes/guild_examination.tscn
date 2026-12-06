@@ -26,7 +26,7 @@ stretch = true
 [node name="DeskViewport" type="SubViewport" parent="DeskView"]
 size = Vector2i(1920, 601)
 own_world_3d = true
-msaa_3d = 1
+msaa_3d = 0
 render_target_update_mode = 4
 
 [node name="Desk" parent="DeskView/DeskViewport" instance=ExtResource("2_desk")]
@@ -40,7 +40,7 @@ stretch = true
 [node name="RoomViewport" type="SubViewport" parent="RoomView"]
 size = Vector2i(1920, 495)
 own_world_3d = true
-msaa_3d = 1
+msaa_3d = 0
 render_target_update_mode = 4
 
 [node name="Room" parent="RoomView/RoomViewport" instance=ExtResource("1_room")]

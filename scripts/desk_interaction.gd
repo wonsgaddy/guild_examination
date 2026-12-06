@@ -87,7 +87,9 @@ func _process(delta: float) -> void:
 		_last_free = target
 
 	var paper := _held.kind == DeskProp.Kind.PAPER
-	var bend := 0.075 if paper else 0.023
+	var bend := 0.065 if paper else 0.023
+	if paper:
+		(_held.get_node("Flex") as PaperFlex).flutter(step_delta, delta)
 	var tilt := Vector3(
 		clampf(step_delta.y * 3.0, -bend, bend) - (0.022 if paper else 0.0),
 		_held.rest_yaw,
@@ -158,6 +160,9 @@ func _put_down() -> void:
 	_motion = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_motion.tween_property(prop, "position", location, 0.19)
 	_motion.tween_property(prop, "rotation", Vector3(0.0, prop.rest_yaw, 0.0), 0.16)
+	if prop.kind == DeskProp.Kind.PAPER:
+		var flex := prop.get_node("Flex") as PaperFlex
+		_motion.tween_method(flex.set_bend, flex.bend, Vector2.ZERO, 0.13)
 
 
 func _strike() -> void:
@@ -198,6 +203,8 @@ func _leave_ink(document: DeskProp, local: Vector3, texture: Texture2D) -> void:
 	ink.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ink.position = local + Vector3.UP * 0.0016
 	document.add_child(ink, true)
+	if document.kind == DeskProp.Kind.PAPER:
+		(document.get_node("Flex") as PaperFlex).add_ink(ink)
 
 
 func _animating() -> bool:

@@ -3,7 +3,7 @@ render_mode unshaded, fog_disabled, depth_test_disabled, depth_draw_never, cull_
 
 uniform sampler2D scene_depth : hint_depth_texture, repeat_disable, filter_nearest;
 uniform vec4 outline_color : source_color = vec4(0.15, 0.083, 0.076, 0.87);
-uniform float pixel_size : hint_range(1.0, 4.0, 1.0) = 2.0;
+uniform float pixel_size : hint_range(1.0, 8.0, 1.0) = 5.0;
 uniform float depth_threshold : hint_range(0.0005, 0.02, 0.0005) = 0.0015;
 
 void vertex() {
