@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/guild_room.tscn" id="1_room"]
+[ext_resource type="PackedScene" path="res://scenes/examination_desk.tscn" id="2_desk"]
+[ext_resource type="Texture2D" path="res://assets/guild_frame_alpha.png" id="3_frame"]
+
+[node name="GuildExamination" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture_filter = 1
+
+[node name="DeskView" type="SubViewportContainer" parent="."]
+offset_top = 479.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+stretch = true
+
+[node name="DeskViewport" type="SubViewport" parent="DeskView"]
+size = Vector2i(1920, 601)
+own_world_3d = true
+msaa_3d = 1
+render_target_update_mode = 4
+
+[node name="Desk" parent="DeskView/DeskViewport" instance=ExtResource("2_desk")]
+
+[node name="RoomView" type="SubViewportContainer" parent="."]
+offset_right = 1920.0
+offset_bottom = 495.0
+mouse_filter = 2
+stretch = true
+
+[node name="RoomViewport" type="SubViewport" parent="RoomView"]
+size = Vector2i(1920, 495)
+own_world_3d = true
+msaa_3d = 1
+render_target_update_mode = 4
+
+[node name="Room" parent="RoomView/RoomViewport" instance=ExtResource("1_room")]
+
+[node name="GuildFrame" type="TextureRect" parent="."]
+offset_right = 1920.0
+offset_bottom = 495.0
+mouse_filter = 2
+texture = ExtResource("3_frame")
+expand_mode = 1
