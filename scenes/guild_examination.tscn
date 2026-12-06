@@ -4,6 +4,8 @@
 [ext_resource type="PackedScene" path="res://scenes/examination_desk.tscn" id="2_desk"]
 [ext_resource type="Texture2D" path="res://assets/guild_frame_alpha.png" id="3_frame"]
 
+[ext_resource type="Script" path="res://scripts/desk_interaction.gd" id="4_interaction"]
+
 [node name="GuildExamination" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -12,6 +14,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 texture_filter = 1
+script = ExtResource("4_interaction")
 
 [node name="DeskView" type="SubViewportContainer" parent="."]
 offset_top = 479.0

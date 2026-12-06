@@ -6,6 +6,17 @@
 [ext_resource type="PackedScene" path="res://assets/approve_stamp.glb" id="4_approve_stamp"]
 [ext_resource type="PackedScene" path="res://assets/reject_stamp.glb" id="5_reject_stamp"]
 
+[ext_resource type="Script" path="res://scripts/desk_prop.gd" id="6_prop"]
+[ext_resource type="Script" path="res://scripts/desk_document_face.gd" id="7_face"]
+[ext_resource type="Texture2D" path="res://assets/sample_id_photo.png" id="8_id_photo"]
+[ext_resource type="Texture2D" path="res://assets/sample_quest_photo.png" id="9_quest_photo"]
+
+[sub_resource type="PlaneMesh" id="CardFace"]
+size = Vector2(0.209, 0.126)
+
+[sub_resource type="PlaneMesh" id="QuestFace"]
+size = Vector2(0.278, 0.381)
+
 [sub_resource type="Environment" id="DeskEnvironment"]
 background_mode = 1
 background_color = Color(0.21176, 0.14118, 0.16863, 1)
@@ -51,14 +62,20 @@ scale = Vector3(1.44, 1, 1)
 
 
 [node name="GuildId" parent="Documents" instance=ExtResource("2_guild_id")]
-position = Vector3(-0.405, 1.051, 0.105)
+position = Vector3(-0.458, 1.051, 0.108)
 rotation_degrees = Vector3(0, 10, 0)
 scale = Vector3(1.27, 1.27, 1.27)
+script = ExtResource("6_prop")
+kind = 1
+dimensions = Vector3(0.225, 0.007, 0.144)
 
 [node name="QuestSheet" parent="Documents" instance=ExtResource("3_quest_sheet")]
 position = Vector3(-0.065, 1.051, 0.035)
 rotation_degrees = Vector3(0, 1, 0)
 scale = Vector3(1.3, 1.3, 1.3)
+script = ExtResource("6_prop")
+kind = 0
+dimensions = Vector3(0.294, 0.004, 0.400)
 
 [node name="Stamps" type="Node3D" parent="."]
 
@@ -67,8 +84,33 @@ scale = Vector3(1.3, 1.3, 1.3)
 position = Vector3(0.277, 1.049, 0.092)
 rotation_degrees = Vector3(0, -11, 0)
 scale = Vector3(1.28, 1.28, 1.28)
+script = ExtResource("6_prop")
+kind = 2
+dimensions = Vector3(0.140, 0.164, 0.132)
 
 [node name="RejectStamp" parent="Stamps" instance=ExtResource("5_reject_stamp")]
 position = Vector3(0.51, 1.048, 0.139)
 rotation_degrees = Vector3(0, -16, 0)
 scale = Vector3(1.28, 1.28, 1.28)
+script = ExtResource("6_prop")
+kind = 3
+dimensions = Vector3(0.140, 0.164, 0.132)
+
+[node name="Face" type="MeshInstance3D" parent="Documents/GuildId"]
+position = Vector3(0, 0.0076, 0)
+mesh = SubResource("CardFace")
+cast_shadow = 0
+script = ExtResource("7_face")
+title = "GUILD ID"
+lines = PackedStringArray("Rowan Vale", "Rank C   /   027", "Clavio Guild")
+photo = ExtResource("8_id_photo")
+is_card = true
+
+[node name="Face" type="MeshInstance3D" parent="Documents/QuestSheet"]
+position = Vector3(0, 0.0046, 0)
+mesh = SubResource("QuestFace")
+cast_shadow = 0
+script = ExtResource("7_face")
+title = "GUILD QUEST"
+lines = PackedStringArray("014   /   Wild boar", "North gate woods", "Reward: 300 G")
+photo = ExtResource("9_quest_photo")
