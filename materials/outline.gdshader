@@ -6,49 +6,64 @@ uniform vec4 outline_color : source_color = vec4(0.15, 0.083, 0.076, 0.87);
 uniform float outline_width : hint_range(1.0, 8.0, 0.5) = 4.5;
 uniform float depth_threshold : hint_range(0.0005, 0.02, 0.0005) = 0.0015;
 
+varying flat vec4 depth_projection;
+
 void vertex() {
-	// The Compatibility renderer uses OpenGL clip space and reverse Z.
+	// In Compatibility clip space, both projection types reconstruct z/w
+	// from the depth coordinate alone.
+	depth_projection = vec4(INV_PROJECTION_MATRIX[2].zw, INV_PROJECTION_MATRIX[3].zw);
 	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
 }
 
-float view_depth(vec2 uv, mat4 inverse_projection) {
-	float clip_depth = texture(scene_depth, uv).r * 2.0 - 1.0;
-	vec4 view = inverse_projection * vec4(uv * 2.0 - 1.0, clip_depth, 1.0);
-	return -view.z / view.w;
+float view_depth(float raw_depth) {
+	float clip_depth = raw_depth * 2.0 - 1.0;
+	vec2 view = depth_projection.xy * clip_depth + depth_projection.zw;
+	return -view.x / view.y;
 }
 
-float outside_edge(float center, float before, float after, float threshold) {
-	// A straight depth gradient is a sloped surface, not a silhouette.
+float axis_edge(vec2 uv, vec2 offset, float raw_center, float center, float threshold) {
+	float raw_before = texture(scene_depth, uv - offset).r;
+	float raw_after = texture(scene_depth, uv + offset).r;
+
+	// Reverse Z increases towards the camera. With no nearer neighbor this
+	// pair cannot add an outside stroke, including a flat depth buffer.
+	if (max(raw_before, raw_after) <= raw_center) {
+		return 0.0;
+	}
+	float before = view_depth(raw_before);
+	float after = view_depth(raw_after);
 	float nearest_step = center - min(before, after);
 	float contrast = (center - before) + (center - after);
 	return smoothstep(threshold * 0.65, threshold * 1.3, min(nearest_step, contrast));
 }
 
-float axis_edge(vec2 uv, vec2 offset, float center, float threshold, mat4 inverse_projection) {
-	float before = view_depth(uv - offset, inverse_projection);
-	float after = view_depth(uv + offset, inverse_projection);
-	return outside_edge(center, before, after, threshold);
-}
-
-float radial_edge(vec2 uv, vec2 radius, float center, float threshold, mat4 inverse_projection) {
+float radial_edge(vec2 uv, vec2 radius, float raw_center, float center, float threshold) {
 	vec2 diagonal = radius * 0.7071068;
-	float x = axis_edge(uv, vec2(radius.x, 0.0), center, threshold, inverse_projection);
-	float y = axis_edge(uv, vec2(0.0, radius.y), center, threshold, inverse_projection);
-	float rising = axis_edge(uv, diagonal, center, threshold, inverse_projection);
-	float falling = axis_edge(uv, vec2(diagonal.x, -diagonal.y), center, threshold, inverse_projection);
-	return max(max(x, y), max(rising, falling));
+	float coverage = axis_edge(uv, vec2(radius.x, 0.0), raw_center, center, threshold);
+	if (coverage == 1.0) {
+		return coverage;
+	}
+	coverage = max(coverage, axis_edge(uv, vec2(0.0, radius.y), raw_center, center, threshold));
+	if (coverage == 1.0) {
+		return coverage;
+	}
+	coverage = max(coverage, axis_edge(uv, diagonal, raw_center, center, threshold));
+	if (coverage == 1.0) {
+		return coverage;
+	}
+	return max(coverage, axis_edge(uv, vec2(diagonal.x, -diagonal.y), raw_center, center, threshold));
 }
 
 void fragment() {
 	vec2 texel = 1.0 / VIEWPORT_SIZE;
-	float center = view_depth(SCREEN_UV, INV_PROJECTION_MATRIX);
+	float raw_center = texture(scene_depth, SCREEN_UV).r;
+	float center = view_depth(raw_center);
 	float threshold = depth_threshold * max(center, 1.0);
 
-	// Rounded sampling in two rings gives a solid stroke with a translucent edge.
-	float core = radial_edge(SCREEN_UV, texel * (outline_width - 0.65), center, threshold, INV_PROJECTION_MATRIX);
+	float core = radial_edge(SCREEN_UV, texel * (outline_width - 0.65), raw_center, center, threshold);
 	float coverage = core;
 	if (core < 0.999) {
-		float fringe = radial_edge(SCREEN_UV, texel * (outline_width + 0.65), center, threshold, INV_PROJECTION_MATRIX);
+		float fringe = radial_edge(SCREEN_UV, texel * (outline_width + 0.65), raw_center, center, threshold);
 		coverage = max(core, mix(core, fringe, 0.42));
 	}
 

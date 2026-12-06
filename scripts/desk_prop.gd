@@ -7,6 +7,10 @@ enum Kind { PAPER, CARD, APPROVAL, REJECTION }
 @export var dimensions: Vector3 = Vector3(0.2, 0.01, 0.15)
 
 var back_up := false
+var _footprint_dimensions := Vector3.ZERO
+var _footprint_scale := Vector2.ZERO
+var _footprint_yaw := INF
+var _half_footprint := Vector2.ZERO
 
 @onready var home_position := position
 @onready var rest_center := Vector2(position.x, position.z)
@@ -45,9 +49,14 @@ func hit_distance(origin: Vector3, direction: Vector3) -> float:
 
 
 func footprint(center: Vector2) -> Rect2:
-	var flat := Vector2(dimensions.x * scale.x, dimensions.z * scale.z) * 0.5
-	var extent := flat * absf(cos(rest_yaw)) + Vector2(flat.y, flat.x) * absf(sin(rest_yaw))
-	return Rect2(center - extent, extent * 2.0)
+	var ground_scale := Vector2(scale.x, scale.z)
+	if dimensions != _footprint_dimensions or ground_scale != _footprint_scale or rest_yaw != _footprint_yaw:
+		_footprint_dimensions = dimensions
+		_footprint_scale = ground_scale
+		_footprint_yaw = rest_yaw
+		var flat := Vector2(dimensions.x, dimensions.z) * ground_scale * 0.5
+		_half_footprint = flat * absf(cos(rest_yaw)) + Vector2(flat.y, flat.x) * absf(sin(rest_yaw))
+	return Rect2(center - _half_footprint, _half_footprint * 2.0)
 
 
 func print_point(origin: Vector3, direction: Vector3, ink_size: Vector2) -> Variant:

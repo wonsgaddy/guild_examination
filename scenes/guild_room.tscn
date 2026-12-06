@@ -6,6 +6,8 @@
 [ext_resource type="Texture2D" path="res://assets/rear_traveler_2d.png" id="4_rear_traveler"]
 [ext_resource type="PackedScene" path="res://scenes/outline.tscn" id="10_outline"]
 
+[ext_resource type="Script" path="res://scripts/guild_room.gd" id="11_room_updates"]
+
 [sub_resource type="Environment" id="RoomEnvironment"]
 background_mode = 1
 background_color = Color(0.17255, 0.1098, 0.14118, 1)
@@ -43,6 +45,7 @@ size = Vector2(3.75, 2.65)
 size = Vector2(8.84, 3.75)
 
 [node name="GuildRoom" type="Node3D"]
+script = ExtResource("11_room_updates")
 
 [node name="RoomEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("RoomEnvironment")
