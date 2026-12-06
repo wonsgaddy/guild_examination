@@ -12,6 +12,103 @@
 [ext_resource type="PackedScene" path="res://scenes/outline.tscn" id="10_outline"]
 [ext_resource type="Script" path="res://scripts/paper_flex.gd" id="11_flex"]
 
+[ext_resource type="Script" path="res://scripts/desk_motion_profile.gd" id="12_motion"]
+[ext_resource type="Script" path="res://scripts/evidence_field.gd" id="13_field"]
+
+[sub_resource type="Resource" id="PaperMotion"]
+script = ExtResource("12_motion")
+follow_speed = 19.0
+max_tilt_degrees = 7.0
+
+[sub_resource type="Resource" id="CardMotion"]
+script = ExtResource("12_motion")
+follow_speed = 26.0
+lift = 0.143
+aim_lift_fraction = 0.9
+camera_pull = 0.018
+max_tilt_degrees = 11.0
+speed_tilt = 0.098
+acceleration_tilt = 0.0048
+spring = 310.0
+damping = 22.0
+settle_speed = 18.0
+max_angular_speed = 5.8
+
+[sub_resource type="Resource" id="StampMotion"]
+script = ExtResource("12_motion")
+follow_speed = 17.0
+lift = 0.083
+max_tilt_degrees = 13.0
+speed_tilt = 0.111
+acceleration_tilt = 0.0042
+spring = 130.0
+damping = 12.5
+settle_speed = 12.0
+max_angular_speed = 3.6
+
+[sub_resource type="Resource" id="CardName"]
+script = ExtResource("13_field")
+id = &"name"
+source = 2
+phrase = "Rowan Vale"
+
+[sub_resource type="Resource" id="CardNation"]
+script = ExtResource("13_field")
+id = &"nation"
+source = 2
+phrase = "Clavio"
+
+[sub_resource type="Resource" id="CardRank"]
+script = ExtResource("13_field")
+id = &"rank"
+source = 2
+phrase = "Rank C"
+
+[sub_resource type="Resource" id="CardRecord"]
+script = ExtResource("13_field")
+id = &"record"
+source = 2
+phrase = "027"
+
+[sub_resource type="Resource" id="CardPicture"]
+script = ExtResource("13_field")
+id = &"picture"
+source = 1
+
+[sub_resource type="Resource" id="QuestTitle"]
+script = ExtResource("13_field")
+id = &"title"
+source = 0
+
+[sub_resource type="Resource" id="QuestPicture"]
+script = ExtResource("13_field")
+id = &"picture"
+source = 1
+
+[sub_resource type="Resource" id="QuestSubject"]
+script = ExtResource("13_field")
+id = &"subject"
+source = 2
+phrase = "Wild boar"
+
+[sub_resource type="Resource" id="QuestRequester"]
+script = ExtResource("13_field")
+id = &"requester"
+source = 2
+phrase = "Rowan Vail"
+
+[sub_resource type="Resource" id="QuestReward"]
+script = ExtResource("13_field")
+id = &"reward"
+source = 2
+phrase = "300 G"
+
+[sub_resource type="Resource" id="QuestLocation"]
+script = ExtResource("13_field")
+id = &"location"
+source = 2
+phrase = "North gate woods"
+
 [sub_resource type="PlaneMesh" id="CardFace"]
 size = Vector2(0.209, 0.126)
 
@@ -71,6 +168,7 @@ scale = Vector3(1.27, 1.27, 1.27)
 script = ExtResource("6_prop")
 kind = 1
 dimensions = Vector3(0.225, 0.007, 0.144)
+motion_profile = SubResource("CardMotion")
 
 [node name="QuestSheet" parent="Documents" instance=ExtResource("3_quest_sheet")]
 position = Vector3(-0.065, 1.051, 0.035)
@@ -79,6 +177,7 @@ scale = Vector3(1.3, 1.3, 1.3)
 script = ExtResource("6_prop")
 kind = 0
 dimensions = Vector3(0.294, 0.004, 0.400)
+motion_profile = SubResource("PaperMotion")
 
 [node name="Stamps" type="Node3D" parent="."]
 
@@ -89,6 +188,7 @@ scale = Vector3(1.28, 1.28, 1.28)
 script = ExtResource("6_prop")
 kind = 2
 dimensions = Vector3(0.140, 0.164, 0.132)
+motion_profile = SubResource("StampMotion")
 
 [node name="RejectStamp" parent="Stamps" instance=ExtResource("5_reject_stamp")]
 position = Vector3(0.51, 1.048, 0.139)
@@ -97,6 +197,7 @@ scale = Vector3(1.28, 1.28, 1.28)
 script = ExtResource("6_prop")
 kind = 3
 dimensions = Vector3(0.140, 0.164, 0.132)
+motion_profile = SubResource("StampMotion")
 
 [node name="Face" type="MeshInstance3D" parent="Documents/GuildId"]
 position = Vector3(0, 0.0076, 0)
@@ -104,7 +205,9 @@ mesh = SubResource("CardFace")
 cast_shadow = 0
 script = ExtResource("7_face")
 title = "GUILD ID"
-lines = PackedStringArray("Rowan Vale", "Rank C   /   027", "Clavio Guild")
+lines = PackedStringArray("Rowan Vale", "Rank C   /   027", "Nation: Clavio")
+document_id = &"guild_id"
+evidence_fields = Array[ExtResource("13_field")]([SubResource("CardName"), SubResource("CardPicture"), SubResource("CardNation"), SubResource("CardRank"), SubResource("CardRecord")])
 photo = ExtResource("8_id_photo")
 is_card = true
 
@@ -114,7 +217,9 @@ mesh = SubResource("QuestFace")
 cast_shadow = 0
 script = ExtResource("7_face")
 title = "GUILD QUEST"
-lines = PackedStringArray("014   /   Wild boar", "North gate woods", "Reward: 300 G")
+lines = PackedStringArray("014   /   Wild boar", "North gate woods", "Requester: Rowan Vail", "Reward: 300 G")
+document_id = &"quest"
+evidence_fields = Array[ExtResource("13_field")]([SubResource("QuestTitle"), SubResource("QuestPicture"), SubResource("QuestSubject"), SubResource("QuestRequester"), SubResource("QuestLocation"), SubResource("QuestReward")])
 photo = ExtResource("9_quest_photo")
 
 [node name="Flex" type="Node" parent="Documents/QuestSheet"]

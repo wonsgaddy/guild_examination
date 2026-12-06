@@ -14,10 +14,13 @@ const REJECTION_INK := preload("res://assets/rejection_imprint.png")
 @onready var camera: Camera3D = $DeskView/DeskViewport/Desk/DeskCamera
 @onready var desk: Node3D = $DeskView/DeskViewport/Desk
 @onready var inspection: PaperInspection = $PaperInspection
+@onready var evidence: EvidenceReview = $EvidenceReview
 
 var _stack_order: Array[DeskProp] = []
 var _held: DeskProp
 var _cursor := Vector2.ZERO
+var _screen_cursor := Vector2.ZERO
+var _motion := DeskMotion.new()
 var _over_desk := false
 var _aim_point := Vector2.INF
 var _aim_origin := Vector3.ZERO
@@ -39,40 +42,61 @@ func _ready() -> void:
 	for group_path in ["Documents", "Stamps"]:
 		for item: DeskProp in desk.get_node(group_path).get_children():
 			_stack_order.append(item)
+	evidence.configure(_stack_order, view, room_view, inspection)
 	desk_viewport.size_changed.connect(_invalidate_projection)
+	get_viewport().size_changed.connect(_invalidate_projection)
 	set_process(false)
 
 
 func _invalidate_projection() -> void:
 	_aim_point = Vector2.INF
 	_back_point = Vector2.INF
+	if is_instance_valid(_held):
+		_motion.reset(_project(_cursor, _held.rest_y))
+		set_process(true)
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_instance_valid(_held):
+		_motion.reset(_project(_cursor, _held.rest_y))
 		_put_down(_held.is_stamp())
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN and is_instance_valid(_held):
+		_invalidate_projection()
 
 
 func _input(event: InputEvent) -> void:
 	if not (event is InputEventMouseButton or event is InputEventMouseMotion):
 		return
+	var root_point: Vector2 = event.position
+	_screen_cursor = root_point
+	if evidence.active:
+		evidence.set_pointer(root_point)
 	if event is InputEventMouseMotion and not is_instance_valid(_held):
 		return
-	var root_point: Vector2 = event.position
 	_cursor = view.get_global_transform_with_canvas().affine_inverse() * root_point
 	_over_desk = view.get_global_rect().has_point(root_point) and not room_view.get_global_rect().has_point(root_point)
+	if is_instance_valid(_held):
+		set_process(true)
 	# Observe release even when another UI element handled the mouse event.
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
 		_charge = -1.0
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("review_evidence"):
+		_charge = -1.0
+		evidence.toggle(_screen_cursor)
+		get_viewport().set_input_as_handled()
+		return
 	if not event is InputEventMouseButton or not event.pressed:
 		return
 	if not is_instance_valid(_held):
 		_held = null
 	match event.button_index:
 		MOUSE_BUTTON_LEFT:
+			if evidence.active and evidence.try_select(_screen_cursor):
+				get_viewport().set_input_as_handled()
+				return
 			_left_press()
 		MOUSE_BUTTON_RIGHT:
 			if _held:
@@ -87,50 +111,58 @@ func _left_press() -> void:
 	if not _held:
 		if _over_desk:
 			_pick_up()
-	elif _held.is_stamp():
+	elif _held.is_stamp() and not evidence.active:
 		if _over_desk and not _striking():
 			_charge = 0.0
-	else:
-		_put_down()
+			set_process(true)
 
 
 func _wheel(direction: int, amount: float) -> void:
+	set_process(true)
 	match _held.kind:
 		DeskProp.Kind.CARD:
 			if not _card_drop_pending:
 				_card_roll_target = clampf(_card_roll_target + direction * amount * CARD_WHEEL_ANGLE, 0.0, PI)
 		DeskProp.Kind.PAPER:
+			_motion.reset(_project(_cursor, _held.rest_y))
+			(_held.get_node("Flex") as PaperFlex).reset_flutter()
 			inspection.inspect(_held, direction)
 			desk_viewport.request_frame()
 
 
 func _process(delta: float) -> void:
-	if _striking() or (is_instance_valid(_settle_motion) and _settle_motion.is_running()):
+	var settling := is_instance_valid(_settle_motion) and _settle_motion.is_running()
+	if _striking() or settling:
 		desk_viewport.request_frame()
 	if not is_instance_valid(_held):
 		_held = null
 		_card_drop_pending = false
 		_charge = -1.0
-		if not is_instance_valid(_settle_motion) or not _settle_motion.is_running():
+		if not settling:
 			set_process(false)
 		return
-	if inspection.visible or _striking():
+	if _striking():
+		return
+	if inspection.visible:
+		set_process(settling)
 		return
 
 	var previous_transform := _held.transform
 	var card := _held.kind == DeskProp.Kind.CARD
+	var flex := _held.get_node_or_null("Flex") as PaperFlex
+	var profile: DeskMotionProfile = _held.motion_profile
 	if card:
 		_card_roll = lerpf(_card_roll, _card_roll_target, 1.0 - exp(-CARD_ROTATION_RESPONSE * delta))
 		if absf(_card_roll - _card_roll_target) < 0.006:
 			_card_roll = _card_roll_target
 		if _card_drop_pending and is_equal_approx(_card_roll, _card_roll_target):
-			_held.rotation = _held.resting_rotation()
 			_put_down()
 			return
+
 	var pointer := _card_drop_cursor if _card_drop_pending else _cursor
-	var next := _constrain(_held, _project(pointer, _held.rest_y))
+	var raw_target := _project(pointer, _held.rest_y)
 	if _charge >= 0.0:
-		if not _over_desk:
+		if not _over_desk or evidence.active:
 			_charge = -1.0
 		else:
 			_charge += delta
@@ -140,36 +172,47 @@ func _process(delta: float) -> void:
 				return
 
 	var charge_ratio := clampf(_charge / STAMP_CHARGE_TIME, 0.0, 1.0)
-	var lift := _lift_height(_held) + 0.085 * charge_ratio
-	var flip_clearance := absf(sin(_card_roll)) * _held.dimensions.x * _held.scale.x * 0.5 if card else 0.0
-	lift += flip_clearance
-	var height := _support_height(_held, next) + lift
-	var visible_target := _constrain(_held, next, height, flip_clearance)
-	if next != visible_target:
-		next = visible_target
-		height = _support_height(_held, next) + lift
-	var movement := next - _target
+	_motion.update(raw_target, delta, profile, 1.0 - smoothstep(0.0, 0.66, charge_ratio))
+	var rest_pose := Basis.from_euler(Vector3(0, _held.rest_yaw, _card_roll if card else 0.0))
+	var edge_gap := _boundary_gap(raw_target, _held.pose_bounds(rest_pose))
+	var edge_weight := lerpf(0.34, 1.0, smoothstep(0.0, maxf(0.001, profile.edge_soft_range), edge_gap))
+	var tilt := _motion.tilt * edge_weight
+	var charge_shake := sin(_charge * 65.0) * 0.021 * charge_ratio
+	var pose := Basis.from_euler(Vector3(tilt.x, 0, tilt.y + charge_shake)) * rest_pose
+	var old_bend := flex.bend if flex else Vector2.ZERO
+	if flex:
+		flex.flutter(_motion.velocity, _motion.acceleration, profile, delta)
+	var bend_margin := (absf(flex.bend.x) * 1.22 + absf(flex.bend.y)) if flex else 0.0
+	var bounds := _held.pose_bounds(pose, bend_margin)
+	var lift := profile.lift + 0.085 * charge_ratio
+	var raised_aim := (lift + bounds.size.y * 0.5) * profile.aim_lift_fraction
+	var aim := _project(pointer, _held.rest_y + raised_aim) if raised_aim > 0.0 else raw_target
+	if profile.camera_pull != 0.0:
+		var toward_camera := camera.global_basis.z
+		aim += Vector2(toward_camera.x, toward_camera.z).normalized() * profile.camera_pull
+	var next := _clamp_bounds(aim, bounds)
+	var surface := _support_height(_held, next, bounds)
+	var height := surface - bounds.position.y + lift
+	next = _keep_face_visible(_held, next, bounds, height)
+	height = _support_height(_held, next, bounds) - bounds.position.y + lift
 	_target = next
-	var paper := _held.kind == DeskProp.Kind.PAPER
-	var response := 1.0 - exp(-delta * (17.0 if paper else 26.0))
-	_held.position = _held.position.lerp(Vector3(next.x, height, next.y), response)
-	if card:
-		_held.position.y = maxf(_held.position.y, height - 0.016)
-		_held.rotation = Vector3(0, _held.rest_yaw, _card_roll)
-		if not _held.transform.is_equal_approx(previous_transform):
-			desk_viewport.request_frame()
-		return
 
-	if paper:
-		(_held.get_node("Flex") as PaperFlex).flutter(movement, delta)
-	var bend_limit := 0.065 if paper else 0.023
-	var pitch := clampf(movement.y * 3.0, -bend_limit, bend_limit)
-	var roll := clampf(-movement.x * 3.0, -bend_limit, bend_limit)
-	if charge_ratio > 0.0:
-		roll += sin(_charge * 65.0) * 0.032 * charge_ratio
-	_held.rotation = _held.rotation.lerp(Vector3(pitch, _held.rest_yaw, roll), response)
-	if paper or not _held.transform.is_equal_approx(previous_transform):
+	var response := 1.0 - exp(-delta * profile.follow_speed)
+	var position_target := Vector3(next.x, height, next.y)
+	var position_now := _held.position.lerp(position_target, response)
+	if position_now.distance_squared_to(position_target) < 0.00000009:
+		position_now = position_target
+	var horizontal := _clamp_bounds(Vector2(position_now.x, position_now.z), bounds)
+	# While rolling, enforce clearance using the full rotated shape, including the edge.
+	var floor_clearance := _support_height(_held, horizontal, bounds) - bounds.position.y
+	position_now.y = maxf(position_now.y, floor_clearance)
+	_held.transform = Transform3D(pose.scaled_local(_held.model_scale), Vector3(horizontal.x, position_now.y, horizontal.y))
+	var changed := not _held.transform.is_equal_approx(previous_transform) or (flex and flex.bend != old_bend)
+	if changed:
 		desk_viewport.request_frame()
+	elif not settling and _charge < 0.0 and is_equal_approx(_card_roll, _card_roll_target) \
+			and _motion.is_idle() and (not flex or flex.bend == Vector2.ZERO):
+		set_process(false)
 
 
 func _pick_up() -> void:
@@ -188,13 +231,15 @@ func _pick_up() -> void:
 		_target = _held.rest_center
 		_card_roll = _held.resting_rotation().z
 		_card_roll_target = _card_roll
+		_motion.reset(_project(_cursor, _held.rest_y))
+		var flex := _held.get_node_or_null("Flex") as PaperFlex
+		if flex:
+			flex.reset_flutter()
 		_resettle()
 
 
 func _lift_height(item: DeskProp) -> float:
-	if item.is_stamp():
-		return 0.083
-	return 0.045 if item.kind == DeskProp.Kind.PAPER else 0.037
+	return item.motion_profile.lift
 
 
 func _cache_aim_ray(point: Vector2) -> void:
@@ -223,28 +268,43 @@ func _visible_back_at(height: float) -> float:
 	return hit.z
 
 
-func _constrain(item: DeskProp, center: Vector2, height := 0.0, flip_clearance := 0.0) -> Vector2:
-	var extent := item.footprint(Vector2.ZERO).size * 0.5
-	var first := TABLE.position + extent
-	var last := TABLE.end - extent
-	if height > 0.0 and not item.is_stamp():
-		# Reserve room for the lifted, tilted face below the upper character viewport.
-		var face_y := height + flip_clearance + item.dimensions.y * item.scale.y + 0.022
-		var visible_back := _visible_back_at(face_y)
-		first.y = clampf(visible_back + extent.y, first.y, last.y)
-	return center.clamp(first, last)
+func _clamp_bounds(center: Vector2, bounds: AABB) -> Vector2:
+	return center.clamp(TABLE.position - Vector2(bounds.position.x, bounds.position.z),
+		TABLE.end - Vector2(bounds.end.x, bounds.end.z))
 
 
-func _support_height(item: DeskProp, center: Vector2) -> float:
+func _boundary_gap(center: Vector2, bounds: AABB) -> float:
+	var clamped := _clamp_bounds(center, bounds)
+	var footprint := Rect2(clamped + Vector2(bounds.position.x, bounds.position.z),
+		Vector2(bounds.size.x, bounds.size.z))
+	var gap := (footprint.position - TABLE.position).min(TABLE.end - footprint.end)
+	return minf(gap.x, gap.y)
+
+
+func _keep_face_visible(item: DeskProp, center: Vector2, bounds: AABB, height: float) -> Vector2:
+	if not item.is_stamp():
+		var visible_back := _visible_back_at(height + bounds.end.y + 0.018)
+		center.y = maxf(center.y, visible_back - bounds.position.z)
+	return _clamp_bounds(center, bounds)
+
+
+func _constrain(item: DeskProp, center: Vector2, height := 0.0) -> Vector2:
+	var bounds := item.pose_bounds(Basis.from_euler(item.resting_rotation()))
+	return _keep_face_visible(item, center, bounds, height) if height > 0.0 else _clamp_bounds(center, bounds)
+
+
+func _support_height(item: DeskProp, center: Vector2, bounds := AABB()) -> float:
 	var height := item.rest_y
-	var footprint := item.footprint(center)
+	var footprint := item.footprint(center) if bounds == AABB() else Rect2(
+		center + Vector2(bounds.position.x, bounds.position.z), Vector2(bounds.size.x, bounds.size.z))
 	for prop in _stack_order:
 		if is_instance_valid(prop) and prop != item and footprint.intersects(prop.footprint(prop.rest_center)):
 			height = maxf(height, prop.position.y + prop.top_offset() + 0.001)
-	return height + item.bottom_offset()
+	return height
 
 
 func _put_down(return_home := false) -> void:
+	set_process(true)
 	if _held.kind == DeskProp.Kind.CARD:
 		if not _card_drop_pending:
 			_held.back_up = _card_roll >= PI * 0.5
@@ -260,11 +320,14 @@ func _put_down(return_home := false) -> void:
 		_strike_motion.kill()
 	var prop := _held
 	_held = null
+	_motion.reset(Vector2.ZERO)
+	_card_roll = 0.0
+	_card_roll_target = 0.0
 	_charge = -1.0
 	if return_home:
 		prop.rest_center = Vector2(prop.home_position.x, prop.home_position.z)
-	elif inspection.visible:
-		prop.rest_center = _target
+	elif inspection.visible or prop.motion_profile.aim_lift_fraction > 0.0:
+		prop.rest_center = _constrain(prop, _target)
 	else:
 		var landing := _constrain(prop, _project(pointer, prop.rest_y))
 		prop.rest_center = _constrain(prop, landing, _support_height(prop, landing))
@@ -297,12 +360,29 @@ func _resettle(placed: DeskProp = null) -> void:
 		height += prop.bottom_offset()
 		heights[prop] = height
 		var landing := Vector3(prop.rest_center.x, height, prop.rest_center.y)
-		_settle_motion.tween_property(prop, "position", landing, 0.21)
-		_settle_motion.tween_property(prop, "rotation", prop.resting_rotation(), 0.17)
+		var start := prop.position
+		var start_pose := prop.quaternion
+		var level_pose := Basis.from_euler(prop.resting_rotation()).get_rotation_quaternion()
+		_settle_motion.tween_method(_settle_prop.bind(prop, start, landing, start_pose, level_pose), 0.0, 1.0, 0.21)
 	if placed and placed.kind == DeskProp.Kind.PAPER:
 		var flex := placed.get_node("Flex") as PaperFlex
+		flex.reset_flutter()
 		_settle_motion.tween_method(flex.set_bend, flex.bend, Vector2.ZERO, 0.13)
 	_settle_motion.finished.connect(desk_viewport.request_frame)
+
+
+func _settle_prop(weight: float, prop: DeskProp, start: Vector3, landing: Vector3,
+		start_pose: Quaternion, level_pose: Quaternion) -> void:
+	if not is_instance_valid(prop):
+		return
+	var pose := Basis(start_pose.slerp(level_pose, weight))
+	var point := start.lerp(landing, weight)
+	var flex := prop.get_node_or_null("Flex") as PaperFlex
+	var margin := absf(flex.bend.x) * 1.22 + absf(flex.bend.y) if flex else 0.0
+	var bounds := prop.pose_bounds(pose, margin)
+	var center := _clamp_bounds(Vector2(point.x, point.z), bounds)
+	point.y = maxf(point.y, prop.rest_y - bounds.position.y)
+	prop.transform = Transform3D(pose.scaled_local(prop.model_scale), Vector3(center.x, point.y, center.y))
 
 
 func _strike() -> void:
@@ -330,14 +410,31 @@ func _strike() -> void:
 			document_hit = hit
 			contact = point
 
+	var normal := Vector3.UP
+	if document:
+		normal = document.global_basis.y.normalized() * (-1.0 if document.back_up else 1.0)
+	var level_pose := Quaternion(Vector3.UP, normal) * Quaternion(Vector3.UP, stamp.rest_yaw)
+	var contact_bounds := stamp.pose_bounds(Basis(level_pose))
+	var safe := _clamp_bounds(Vector2(contact.x, contact.z), contact_bounds)
+	contact.x = safe.x
+	contact.z = safe.y
+	if document:
+		document_hit = document.to_local(contact)
+		document_hit.y = 0.0 if document.back_up else document.dimensions.y
+		contact = document.to_global(document_hit)
+	_motion.reset(_project(_cursor, stamp.rest_y))
 	desk_viewport.request_frame()
 	_strike_motion = create_tween().set_trans(Tween.TRANS_QUAD)
 	_strike_motion.finished.connect(desk_viewport.request_frame)
-	_strike_motion.tween_property(stamp, "position", contact, 0.10).set_ease(Tween.EASE_IN)
+	_strike_motion.tween_method(
+		_settle_prop.bind(stamp, stamp.position, contact, stamp.quaternion, level_pose),
+		0.0, 1.0, 0.10).set_ease(Tween.EASE_IN)
 	if document:
 		_strike_motion.tween_callback(_leave_ink.bind(document, document_hit, texture))
 	_strike_motion.tween_interval(0.045)
-	_strike_motion.tween_property(stamp, "position", contact + Vector3.UP * _lift_height(stamp), 0.15).set_ease(Tween.EASE_OUT)
+	_strike_motion.tween_method(
+		_settle_prop.bind(stamp, contact, contact + Vector3.UP * _lift_height(stamp), level_pose, level_pose),
+		0.0, 1.0, 0.15).set_ease(Tween.EASE_OUT)
 
 
 func _leave_ink(document: DeskProp, local: Vector3, texture: Texture2D) -> void:

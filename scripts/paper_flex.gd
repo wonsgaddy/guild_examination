@@ -5,6 +5,7 @@ const SHADER := preload("res://materials/paper_flex.gdshader")
 
 var bend := Vector2.ZERO
 var _phase := 0.0
+var _bend_speed := Vector2.ZERO
 var _materials: Array[ShaderMaterial] = []
 
 
@@ -15,14 +16,37 @@ func _ready() -> void:
 		_apply(mesh, surface.albedo_texture)
 
 
-func flutter(movement: Vector2, delta: float) -> void:
-	_phase += delta * 11.0
-	var velocity := movement / maxf(delta, 0.001)
-	var desired := Vector2(
-		sin(_phase) * 0.0040 + clampf(velocity.y * 0.006, -0.005, 0.005),
-		cos(_phase * 0.86) * 0.0025 - clampf(velocity.x * 0.004, -0.004, 0.004)
-	)
-	set_bend(bend.lerp(desired, 1.0 - exp(-13.0 * delta)))
+func flutter(velocity: Vector2, acceleration: Vector2, settings: DeskMotionProfile, delta: float) -> void:
+	var speed := velocity.length()
+	var gust := smoothstep(0.45, settings.speed_limit, speed)
+	_phase = fposmod(_phase + delta * (11.0 + speed * 8.0) * gust, TAU)
+	var drag := velocity * 0.005 + acceleration * 0.00035
+	var desired := Vector2(-drag.y, drag.x) + Vector2(sin(_phase), cos(_phase)) * gust * settings.flutter_strength
+	desired = desired.limit_length(settings.max_bend)
+	var tick := minf(delta, 0.20)
+	var count := maxi(1, ceili(tick * 120.0))
+	var step := tick / count
+	var next := bend
+	var spring := settings.bend_recovery
+	for i in count:
+		_bend_speed += ((desired - next) * spring * spring - _bend_speed * spring * 1.14) * step
+		next = (next + _bend_speed * step).limit_length(settings.max_bend)
+	if desired.length_squared() < 0.00000001 and next.length_squared() < 0.00000001 and _bend_speed.length_squared() < 0.00000025:
+		next = Vector2.ZERO
+		reset_flutter()
+	set_bend(next)
+
+
+func reset_flutter() -> void:
+	_bend_speed = Vector2.ZERO
+	_phase = 0.0
+
+
+func deform_point(point: Vector3) -> Vector3:
+	var span := point.z / 0.20
+	var side := point.x / 0.147
+	point.y += bend.x * (span * span + 0.22 * side * side) + bend.y * side * span
+	return point
 
 
 func set_bend(amount: Vector2) -> void:

@@ -11,12 +11,12 @@ void vertex() {
 	vec3 point = (paper_from_mesh * vec4(VERTEX, 1.0)).xyz;
 	float span = point.z / 0.20;
 	float side = point.x / 0.147;
-	point.y += bend.x * span * span + bend.y * side * span;
+	point.y += bend.x * (span * span + 0.22 * side * side) + bend.y * side * span;
 	VERTEX = (mesh_from_paper * vec4(point, 1.0)).xyz;
 
 	// Apply the same small surface slope to the imported normal and the printed face.
 	vec3 normal = mat3(paper_from_mesh) * NORMAL;
-	float dx = bend.y * span / 0.147;
+	float dx = (0.44 * bend.x * side + bend.y * span) / 0.147;
 	float dz = (2.0 * bend.x * span + bend.y * side) / 0.20;
 	normal -= vec3(dx, 0.0, dz) * normal.y;
 	NORMAL = normalize(mat3(mesh_from_paper) * normal);

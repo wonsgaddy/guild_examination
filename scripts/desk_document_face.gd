@@ -6,7 +6,12 @@ extends MeshInstance3D
 @export var photo: Texture2D
 @export var is_card: bool
 @export var font: Font
+@export var document_id: StringName
+@export var evidence_fields: Array[EvidenceField]
 
+var evidence_revision := 0
+var _evidence: Dictionary = {}
+var _evidence_revision := -1
 var _canvas: Control
 var _heading: Label
 var _body: Label
@@ -29,6 +34,9 @@ func _ready() -> void:
 	surface.metallic_specular = 0.09 if is_card else 0.0
 	material_override = surface
 	_build_layout()
+	for control: Control in [_heading, _body, _portrait]:
+		control.resized.connect(_invalidate_evidence)
+		control.theme_changed.connect(_invalidate_evidence)
 	_update_content()
 
 
@@ -53,6 +61,87 @@ func clear_ink() -> void:
 	_request_frame()
 
 
+func set_evidence_fields(fields: Array[EvidenceField]) -> void:
+	evidence_fields = fields
+	_invalidate_evidence()
+
+
+func _invalidate_evidence() -> void:
+	evidence_revision += 1
+	if _display:
+		_display.render_target_update_mode = SubViewport.UPDATE_ONCE
+		_request_frame()
+
+
+func evidence_areas() -> Dictionary:
+	if _evidence_revision == evidence_revision:
+		return _evidence
+	_evidence_revision = evidence_revision
+	_evidence.clear()
+	for field in evidence_fields:
+		if not field or field.id == &"":
+			continue
+		var rectangles: Array[Rect2] = []
+		var text := field.display_text
+		match field.source:
+			EvidenceField.Source.TITLE:
+				text = _heading.text
+				rectangles = _text_regions(_heading, 0, text.length())
+			EvidenceField.Source.PHOTO:
+				if _portrait.texture:
+					rectangles.append(_portrait.get_rect())
+			EvidenceField.Source.BODY:
+				var start := -field.phrase.length()
+				if not field.phrase.is_empty():
+					for i in field.occurrence + 1:
+						start = _body.text.find(field.phrase, start + field.phrase.length())
+						if start < 0:
+							break
+					if start >= 0:
+						text = _body.text.substr(start, field.phrase.length())
+						rectangles = _text_regions(_body, start, text.length())
+			EvidenceField.Source.REGION:
+				rectangles.append(Rect2(field.region_uv.position * Vector2(_display.size),
+					field.region_uv.size * Vector2(_display.size)))
+		if not rectangles.is_empty():
+			var id := StringName("%s.%s" % [document_id, field.id])
+			_evidence[id] = {"field": field, "rects": rectangles, "text": text}
+	return _evidence
+
+
+func evidence_texture() -> Texture2D:
+	return _display.get_texture()
+
+
+func evidence_texture_size() -> Vector2:
+	return Vector2(_display.size)
+
+
+func surface_vertex(vertex: Vector3, back: bool, flex: PaperFlex) -> Vector3:
+	var local := transform * vertex
+	if back:
+		local.y = 0.0
+		local.z = -local.z
+	return (get_parent() as Node3D).to_global(flex.deform_point(local) if flex else local)
+
+
+func _text_regions(label: Label, first: int, count: int) -> Array[Rect2]:
+	var rows: Array[Rect2] = []
+	for i in range(first, first + count):
+		if label.text[i] == "\n":
+			continue
+		var glyph := label.get_character_bounds(i)
+		if not glyph.has_area():
+			continue
+		if not rows.is_empty() and absf(rows.back().position.y - glyph.position.y) < 2.0:
+			rows[-1] = rows.back().merge(glyph)
+		else:
+			rows.append(glyph)
+	for i in rows.size():
+		rows[i] = Rect2(rows[i].position + label.position, rows[i].size).grow(3.0).intersection(label.get_rect())
+	return rows
+
+
 func _request_frame() -> void:
 	var viewport := get_viewport() as OnDemandViewport
 	if viewport:
@@ -63,8 +152,7 @@ func _update_content() -> void:
 	_heading.text = title
 	_body.text = "\n".join(lines)
 	_portrait.texture = photo
-	_display.render_target_update_mode = SubViewport.UPDATE_ONCE
-	_request_frame()
+	_invalidate_evidence()
 
 
 func _build_layout() -> void:

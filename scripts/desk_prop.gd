@@ -5,6 +5,7 @@ enum Kind { PAPER, CARD, APPROVAL, REJECTION }
 
 @export var kind: Kind
 @export var dimensions: Vector3 = Vector3(0.2, 0.01, 0.15)
+@export var motion_profile := DeskMotionProfile.new()
 
 var back_up := false
 var _footprint_dimensions := Vector3.ZERO
@@ -13,6 +14,7 @@ var _footprint_yaw := INF
 var _half_footprint := Vector2.ZERO
 
 @onready var home_position := position
+@onready var model_scale := scale
 @onready var rest_center := Vector2(position.x, position.z)
 @onready var rest_y := position.y
 @onready var rest_yaw := rotation.y
@@ -32,6 +34,13 @@ func bottom_offset() -> float:
 
 func top_offset() -> float:
 	return 0.0 if back_up else dimensions.y * scale.y
+
+
+func pose_bounds(pose: Basis, bend_margin := 0.0) -> AABB:
+	var half := Vector2(dimensions.x, dimensions.z) * 0.5
+	var local := AABB(Vector3(-half.x, -bend_margin, -half.y),
+		Vector3(dimensions.x, dimensions.y + bend_margin * 2.0, dimensions.z))
+	return Transform3D(pose.scaled_local(model_scale), Vector3.ZERO) * local
 
 
 func hit_distance(origin: Vector3, direction: Vector3) -> float:
