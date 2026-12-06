@@ -1,0 +1,76 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/guild_desk_shelf.glb" id="1_shelf"]
+[ext_resource type="PackedScene" path="res://scenes/outline.tscn" id="2_outline"]
+
+[sub_resource type="Environment" id="ShelfEnvironment"]
+background_mode = 1
+background_color = Color(0.192, 0.137, 0.161, 1)
+ambient_light_source = 3
+ambient_light_color = Color(0.82745, 0.68235, 0.72941, 1)
+ambient_light_energy = 0.52
+
+[sub_resource type="StandardMaterial3D" id="SillWood"]
+albedo_color = Color(0.44, 0.244, 0.161, 1)
+metallic_specular = 0.0
+roughness = 1.0
+
+[sub_resource type="PlaneMesh" id="ShelfSill"]
+material = SubResource("SillWood")
+size = Vector2(2, 1.4)
+
+[node name="GuildShelf" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("ShelfEnvironment")
+
+[node name="ShelfCamera" type="Camera3D" parent="."]
+position = Vector3(0, 0.83278, 2.44537)
+rotation_degrees = Vector3(-12, 0, 0)
+projection = 1
+size = 0.825
+near = 0.05
+far = 8.0
+current = true
+
+[node name="Outline" parent="ShelfCamera" instance=ExtResource("2_outline")]
+
+[node name="ShelfKey" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-56, -34, 0)
+light_color = Color(1, 0.94, 0.87, 1)
+light_energy = 0.82
+shadow_enabled = true
+shadow_bias = 0.025
+shadow_normal_bias = 0.045
+shadow_blur = 1.6
+directional_shadow_mode = 0
+directional_shadow_max_distance = 4.0
+
+[node name="ShelfFill" type="OmniLight3D" parent="."]
+position = Vector3(-0.064, 0.66, 0.956)
+omni_range = 1.9
+light_color = Color(0.90196, 0.72549, 0.67451, 1)
+light_energy = 0.24
+
+[node name="DeskSill" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, 0.5)
+cast_shadow = 0
+mesh = SubResource("ShelfSill")
+
+[node name="StorageShelf" parent="." instance=ExtResource("1_shelf")]
+scale = Vector3(1.12, 0.9, 0.82)
+
+[node name="Rulebook" type="Marker3D" parent="StorageShelf"]
+position = Vector3(-0.13, 0.468, 0.01)
+
+[node name="Newspaper" type="Marker3D" parent="StorageShelf"]
+position = Vector3(0.13, 0.468, 0.01)
+
+[node name="ReferenceDocuments" type="Marker3D" parent="StorageShelf"]
+position = Vector3(0, 0.252, 0.01)
+
+[node name="Evidence" type="Marker3D" parent="StorageShelf"]
+position = Vector3(-0.13, 0.04, 0.01)
+
+[node name="PersonalItems" type="Marker3D" parent="StorageShelf"]
+position = Vector3(0.13, 0.04, 0.01)
