@@ -15,6 +15,11 @@ atlas = ExtResource("3_frame")
 region = Rect2(1642, 48, 16, 335)
 filter_clip = true
 
+[sub_resource type="AtlasTexture" id="ShelfRightLip"]
+atlas = ExtResource("3_frame")
+region = Rect2(1642, 48, 5, 335)
+filter_clip = true
+
 [sub_resource type="Environment" id="InspectionEnvironment"]
 background_mode = 0
 ambient_light_source = 3
@@ -84,12 +89,21 @@ script = ExtResource("7_on_demand")
 [node name="Shelf" parent="ShelfView/ShelfViewport" instance=ExtResource("8_shelf")]
 
 [node name="FrameDivider" type="TextureRect" parent="."]
-offset_left = 1428.0
+offset_left = 1436.0
 offset_top = 17.0
-offset_right = 1446.0
+offset_right = 1455.0
 offset_bottom = 477.0
 mouse_filter = 2
 texture = SubResource("ShelfDivider")
+expand_mode = 1
+
+[node name="ShelfRightLip" type="TextureRect" parent="."]
+offset_left = 1873.0
+offset_top = 17.0
+offset_right = 1894.0
+offset_bottom = 477.0
+mouse_filter = 2
+texture = SubResource("ShelfRightLip")
 expand_mode = 1
 
 [node name="GuildFrame" type="TextureRect" parent="."]

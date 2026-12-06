@@ -8,7 +8,7 @@ background_mode = 1
 background_color = Color(0.192, 0.137, 0.161, 1)
 ambient_light_source = 3
 ambient_light_color = Color(0.82745, 0.68235, 0.72941, 1)
-ambient_light_energy = 0.52
+ambient_light_energy = 0.62
 
 [sub_resource type="StandardMaterial3D" id="SillWood"]
 albedo_color = Color(0.44, 0.244, 0.161, 1)
@@ -25,7 +25,8 @@ size = Vector2(2, 1.4)
 environment = SubResource("ShelfEnvironment")
 
 [node name="ShelfCamera" type="Camera3D" parent="."]
-position = Vector3(0, 0.34, 2.5)
+position = Vector3(0, 0.552, 2.49)
+rotation_degrees = Vector3(-5, 0, 0)
 projection = 1
 size = 0.825
 near = 0.05
@@ -37,7 +38,7 @@ current = true
 [node name="ShelfKey" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-56, -34, 0)
 light_color = Color(1, 0.94, 0.87, 1)
-light_energy = 0.82
+light_energy = 0.96
 shadow_enabled = true
 shadow_bias = 0.025
 shadow_normal_bias = 0.045
@@ -49,7 +50,7 @@ directional_shadow_max_distance = 4.0
 position = Vector3(-0.064, 0.66, 0.956)
 omni_range = 1.9
 light_color = Color(0.90196, 0.72549, 0.67451, 1)
-light_energy = 0.24
+light_energy = 0.32
 
 [node name="DeskSill" type="MeshInstance3D" parent="."]
 position = Vector3(0, 0, 0.5)
@@ -57,7 +58,7 @@ cast_shadow = 0
 mesh = SubResource("ShelfSill")
 
 [node name="StorageShelf" parent="." instance=ExtResource("1_shelf")]
-scale = Vector3(1.12, 0.9, 0.82)
+scale = Vector3(1.12, 1, 0.82)
 
 [node name="Rulebook" type="Marker3D" parent="StorageShelf"]
 position = Vector3(-0.13, 0.468, 0.01)
