@@ -18,7 +18,7 @@ ambient_light_energy = 0.55
 shader = ExtResource("2_surface")
 shader_parameter/room_image = ExtResource("1_background")
 shader_parameter/crop = Vector4(0.03, 0.035, 0.94, 0.74)
-shader_parameter/ambient = 0.84
+shader_parameter/ambient = 0.62
 
 [sub_resource type="ShaderMaterial" id="SideWalls"]
 shader = ExtResource("2_surface")
@@ -90,13 +90,15 @@ cast_shadow = 0
 [node name="CenterClerk" type="Sprite3D" parent="Characters"]
 position = Vector3(0, 1.33, 1.35)
 pixel_size = 0.016
+cast_shadow = 0
 texture = ExtResource("3_center_clerk")
 texture_filter = 0
 alpha_cut = 1
 
 [node name="RearTraveler" type="Sprite3D" parent="Characters"]
-position = Vector3(-1.67, 1.23, 0.55)
+position = Vector3(-2.18, 1.23, 0.55)
 pixel_size = 0.0145
+cast_shadow = 2
 texture = ExtResource("4_rear_traveler")
 texture_filter = 0
 alpha_cut = 1
@@ -114,6 +116,9 @@ rotation_degrees = Vector3(-33, -37, 0)
 light_color = Color(1.0, 0.85882, 0.6902, 1)
 light_energy = 1.15
 shadow_enabled = true
+shadow_bias = 0.018
+shadow_normal_bias = 0.035
+shadow_blur = 1.0
 directional_shadow_mode = 0
 directional_shadow_max_distance = 10.0
 
