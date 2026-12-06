@@ -3,7 +3,7 @@ render_mode unshaded, fog_disabled, depth_test_disabled, depth_draw_never, cull_
 
 uniform sampler2D scene_depth : hint_depth_texture, repeat_disable, filter_nearest;
 uniform vec4 outline_color : source_color = vec4(0.15, 0.083, 0.076, 0.87);
-uniform float pixel_size : hint_range(1.0, 8.0, 1.0) = 5.0;
+uniform float outline_width : hint_range(1.0, 6.0, 1.0) = 2.0;
 uniform float depth_threshold : hint_range(0.0005, 0.02, 0.0005) = 0.0015;
 
 void vertex() {
@@ -25,8 +25,9 @@ float outside_edge(float center, float before, float after, float threshold) {
 }
 
 void fragment() {
-	vec2 stride = vec2(pixel_size) / VIEWPORT_SIZE;
-	vec2 uv = (floor(SCREEN_UV / stride) + vec2(0.5)) * stride;
+	// Sample each viewport pixel independently, so moving edges do not pop by an entire grid cell.
+	vec2 stride = vec2(outline_width) / VIEWPORT_SIZE;
+	vec2 uv = SCREEN_UV;
 	vec2 dx = vec2(stride.x, 0.0);
 	vec2 dy = vec2(0.0, stride.y);
 	float center = view_depth(uv, INV_PROJECTION_MATRIX);

@@ -6,6 +6,8 @@ enum Kind { PAPER, CARD, APPROVAL, REJECTION }
 @export var kind: Kind
 @export var dimensions: Vector3 = Vector3(0.2, 0.01, 0.15)
 
+@onready var home_position := position
+@onready var rest_center := Vector2(position.x, position.z)
 @onready var rest_y := position.y
 @onready var rest_yaw := rotation.y
 
@@ -30,8 +32,7 @@ func hit_distance(origin: Vector3, direction: Vector3) -> float:
 
 func footprint(center: Vector2) -> Rect2:
 	var flat := Vector2(dimensions.x * scale.x, dimensions.z * scale.z) * 0.5
-	var angle := absf(rest_yaw)
-	var extent := flat * cos(angle) + Vector2(flat.y, flat.x) * sin(angle)
+	var extent := flat * absf(cos(rest_yaw)) + Vector2(flat.y, flat.x) * absf(sin(rest_yaw))
 	return Rect2(center - extent, extent * 2.0)
 
 

@@ -6,6 +6,8 @@
 
 [ext_resource type="Script" path="res://scripts/desk_interaction.gd" id="4_interaction"]
 
+[ext_resource type="Script" path="res://scripts/paper_inspection.gd" id="5_inspection"]
+
 [node name="GuildExamination" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -50,4 +52,18 @@ offset_right = 1920.0
 offset_bottom = 495.0
 mouse_filter = 2
 texture = ExtResource("3_frame")
+expand_mode = 1
+
+
+[node name="PaperInspection" type="Control" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture_filter = 1
+script = ExtResource("5_inspection")
+
+[node name="Page" type="TextureRect" parent="PaperInspection"]
+mouse_filter = 2
 expand_mode = 1
