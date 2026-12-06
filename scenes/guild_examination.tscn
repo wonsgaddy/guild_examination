@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://scenes/outline.tscn" id="6_outline"]
 
 [ext_resource type="Script" path="res://scripts/on_demand_viewport.gd" id="7_on_demand"]
+[ext_resource type="Script" path="res://scripts/shelf_view.gd" id="8_shelf_view"]
 
 [sub_resource type="Environment" id="InspectionEnvironment"]
 background_mode = 0
@@ -65,6 +66,37 @@ offset_bottom = 495.0
 mouse_filter = 2
 texture = ExtResource("3_frame")
 expand_mode = 1
+
+[node name="ShelfOverlay" type="Control" parent="."]
+clip_contents = true
+offset_left = 1420.0
+offset_right = 1920.0
+offset_bottom = 495.0
+mouse_filter = 2
+
+[node name="ShelfView" type="SubViewportContainer" parent="ShelfOverlay" node_paths=PackedStringArray("desk_viewport")]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_bottom = 8.0
+mouse_filter = 2
+texture_filter = 2
+stretch = true
+script = ExtResource("8_shelf_view")
+desk_viewport = NodePath("../../DeskView/DeskViewport")
+
+[node name="ShelfViewport" type="SubViewport" parent="ShelfOverlay/ShelfView"]
+size = Vector2i(500, 503)
+transparent_bg = true
+gui_disable_input = true
+msaa_3d = 2
+render_target_update_mode = 1
+script = ExtResource("7_on_demand")
+
+[node name="ShelfCamera" type="Camera3D" parent="ShelfOverlay/ShelfView/ShelfViewport"]
+keep_aspect = 0
+cull_mask = 2
+projection = 2
+current = true
 
 [node name="PaperInspection" type="SubViewportContainer" parent="."]
 visible = false

@@ -11,6 +11,7 @@
 [ext_resource type="Texture2D" path="res://assets/sample_quest_photo.png" id="9_quest_photo"]
 [ext_resource type="PackedScene" path="res://scenes/outline.tscn" id="10_outline"]
 [ext_resource type="Script" path="res://scripts/paper_flex.gd" id="11_flex"]
+[ext_resource type="PackedScene" path="res://assets/guild_desk_shelf.glb" id="12_shelf"]
 
 [sub_resource type="PlaneMesh" id="CardFace"]
 size = Vector2(0.209, 0.126)
@@ -41,8 +42,10 @@ v_offset = -0.005
 current = true
 
 [node name="Outline" parent="DeskCamera" instance=ExtResource("10_outline")]
+layers = 3
 
 [node name="DeskKey" type="DirectionalLight3D" parent="."]
+layers = 3
 rotation_degrees = Vector3(-56, -34, 0)
 light_color = Color(1, 0.94, 0.87, 1)
 light_energy = 0.82
@@ -54,6 +57,7 @@ directional_shadow_mode = 0
 directional_shadow_max_distance = 4.0
 
 [node name="DeskFill" type="OmniLight3D" parent="."]
+layers = 3
 position = Vector3(0.64, 1.7, 0.6)
 omni_range = 1.9
 light_color = Color(0.90196, 0.72549, 0.67451, 1)
@@ -61,6 +65,28 @@ light_energy = 0.24
 
 [node name="WoodenDesk" parent="." instance=ExtResource("1_wooden_desk")]
 scale = Vector3(1.82, 1, 1.39)
+
+[node name="StorageShelf" parent="." instance=ExtResource("12_shelf")]
+position = Vector3(0.704472, 1.040625, -0.356040)
+scale = Vector3(0.387162, 0.787667, 0.30)
+
+[node name="GuildDeskShelf" parent="StorageShelf" index="0"]
+layers = 2
+
+[node name="Rulebook" type="Marker3D" parent="StorageShelf"]
+position = Vector3(-0.13, 0.468, 0.01)
+
+[node name="Newspaper" type="Marker3D" parent="StorageShelf"]
+position = Vector3(0.13, 0.468, 0.01)
+
+[node name="ReferenceDocuments" type="Marker3D" parent="StorageShelf"]
+position = Vector3(0, 0.252, 0.01)
+
+[node name="Evidence" type="Marker3D" parent="StorageShelf"]
+position = Vector3(-0.13, 0.04, 0.01)
+
+[node name="PersonalItems" type="Marker3D" parent="StorageShelf"]
+position = Vector3(0.13, 0.04, 0.01)
 
 [node name="Documents" type="Node3D" parent="."]
 
@@ -119,3 +145,5 @@ photo = ExtResource("9_quest_photo")
 
 [node name="Flex" type="Node" parent="Documents/QuestSheet"]
 script = ExtResource("11_flex")
+
+[editable path="StorageShelf"]
